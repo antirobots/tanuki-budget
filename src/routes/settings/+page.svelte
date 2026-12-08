@@ -101,6 +101,34 @@
 		</form>
 	</section>
 
+	<section class="group" aria-labelledby="g-budget">
+		<h2 id="g-budget">Budget</h2>
+		<div class="panel">
+			<form method="POST" action="?/everyday" use:enhance class="row stack">
+				<fieldset class="everyday">
+					<legend class="text">
+						<span class="label">Everyday spending</span>
+						<span class="detail"
+							>Spending pace compares these groups' spending with what you've assigned to them.
+							Leave all unticked to turn it off.</span
+						>
+					</legend>
+					<div class="ticks">
+						{#each data.everyday as g (g.id)}
+							<label class="tick">
+								<input type="checkbox" name="group" value={g.id} checked={g.everyday} />
+								{#if g.icon}<span aria-hidden="true">{g.icon}</span>{/if}
+								{g.name}
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+				<span class="control"><button>Save</button></span>
+				{#if result?.everydaySaved}<p class="note ok" role="status">Saved.</p>{/if}
+			</form>
+		</div>
+	</section>
+
 	<section class="group" aria-labelledby="g-money">
 		<h2 id="g-money">Banks and accounts</h2>
 		<div class="panel">
@@ -224,6 +252,24 @@
 	}
 	.row.stack {
 		grid-template-columns: minmax(0, 1fr);
+	}
+	.everyday {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.ticks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 18px;
+		clear: both;
+	}
+	.tick {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		cursor: pointer;
 	}
 	legend {
 		float: left;

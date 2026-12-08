@@ -3,6 +3,7 @@ import { dbPath, getDb } from '#lib/server/db/client.ts';
 import { backupDir, backupStatus, backUpNow } from '#lib/server/backup.ts';
 import { getAppearance, setAppearance } from '#lib/server/appearance.ts';
 import { setWarnBelow, warnBelow } from '#lib/server/forecast.ts';
+import { everydayChoices, setEverydayGroups } from '#lib/server/pace.ts';
 import { connectionState } from '#lib/server/simplefin/sync.ts';
 import { listRules } from '#lib/server/inbox/rules.ts';
 import { parseMoney } from '#lib/money.ts';
@@ -14,6 +15,8 @@ export const load: PageServerLoad = ({ locals }) => {
 	return {
 		appearance: getAppearance(db),
 		warnBelow: warnBelow(db),
+		/** Groups that can count as everyday spending (Spending pace). */
+		everyday: everydayChoices(db),
 		backup: backupStatus(backupDir(dbPath())),
 		/** A line about each page Settings leads to, so you can tell without opening it. */
 		bank: {
@@ -42,6 +45,15 @@ export const actions: Actions = {
 			return fail(500, { backupProblem: `The backup didn't work: ${(e as Error).message}` });
 		}
 		return { backedUp: true };
+	},
+	/** Which groups are everyday spending, for Spending pace. */
+	everyday: async ({ request }) => {
+		const ids = (await request.formData())
+			.getAll('group')
+			.map(Number)
+			.filter((n) => Number.isInteger(n));
+		setEverydayGroups(getDb(), ids);
+		return { everydaySaved: true };
 	},
 	/** Look ahead warns when an account would drop below this. */
 	forecast: async ({ request }) => {
