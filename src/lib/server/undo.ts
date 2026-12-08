@@ -158,6 +158,22 @@ function subjectOf(db: DB, stepId: number): string | null {
 		.all(stepId) as { tbl: string; op: string; old: string | null; new: string | null }[];
 	const val = (r: (typeof rows)[number]) =>
 		JSON.parse((r.new ?? r.old)!) as Record<string, unknown>;
+	// Tagging: the transaction (or how many) and the tag; managing a tag: the tag.
+	const tagRow = rows.find((r) => r.tbl === 'tags');
+	const links = rows.filter((r) => r.tbl === 'transaction_tags');
+	if (links.length && (!tagRow || tagRow.op === 'insert')) {
+		const tagId = val(links[0]).tag_id;
+		const tag = tagRow
+			? val(tagRow).name
+			: db.prepare('SELECT name FROM tags WHERE id = ?').pluck().get(tagId);
+		const ids = new Set(links.map((r) => val(r).transaction_id));
+		if (ids.size > 1) return `(${ids.size} transactions) #${tag}`;
+		const t = db
+			.prepare('SELECT payee, amount FROM transactions WHERE id = ?')
+			.get([...ids][0]) as { payee: string; amount: number } | undefined;
+		return t ? `${t.payee || 'transaction'} ${formatMoney(t.amount)} #${tag}` : `#${tag}`;
+	}
+	if (tagRow) return `#${val(tagRow).name}`;
 	const rule = rows.find((r) => r.tbl === 'payee_rules');
 	if (rule) return String(val(rule).payee);
 	const txns = new Map<unknown, Record<string, unknown>>();
@@ -340,7 +356,14 @@ const ACTION_LABELS: Record<string, string> = {
 	lenderBalance: 'Enter',
 	loanLimits: 'Prepayment limits',
 	potPrompt: 'Pot reminder',
-	icon: 'Account icon'
+	icon: 'Account icon',
+	tagAdd: 'Tag',
+	tagRemove: 'Remove tag from',
+	tagMany: 'Tag transactions',
+	untagMany: 'Remove tag from transactions',
+	renameTag: 'Rename tag',
+	mergeTag: 'Merge tags',
+	deleteTag: 'Delete tag'
 };
 
 /** The label for a request to `path` running page action `action`. */

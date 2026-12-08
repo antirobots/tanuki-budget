@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { listTags } from '#lib/server/tags.ts';
 import { getDb } from '#lib/server/db/client.ts';
 import { approveReady } from '#lib/server/inbox/actions.ts';
 import { rowActions } from '#lib/server/inbox/rowActions.ts';
@@ -21,6 +22,7 @@ export const load: PageServerLoad = () => {
 	return {
 		rows: inboxRows(db),
 		categories: categoryOptions(db),
+		allTags: listTags(db),
 		files: importStatus(db),
 		/** News from the subscription finder not seen yet. */
 		subscriptionNotes: unseenNotes(db, todayIso()),

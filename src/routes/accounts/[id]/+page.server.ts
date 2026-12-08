@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/format.ts';
+import { listTags } from '#lib/server/tags.ts';
 import { getDb } from '#lib/server/db/client.ts';
 import { receiveFiles } from '#lib/server/inbox/importer.ts';
 import { batchResults } from '#lib/server/inbox/queries.ts';
@@ -87,6 +88,7 @@ export const load: PageServerLoad = async ({ params, url, parent }) => {
 		pot,
 		loan,
 		categories: categoryOptions(db),
+		allTags: listTags(db),
 		schedules: listSchedules(db, account.id),
 		cleared: clearedBalance(db, account.id),
 		payees: knownPayees(db)

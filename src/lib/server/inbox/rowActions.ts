@@ -17,6 +17,7 @@ import {
 	type SplitChoice,
 	undoTransfer
 } from './actions.ts';
+import { addTag, removeTag, TagProblem } from '../tags.ts';
 
 const id = (form: FormData, name = 'id') => {
 	const n = Number(form.get(name));
@@ -115,6 +116,27 @@ export const rowActions = {
 		const txn = id(await request.formData());
 		if (!txn) return fail(400);
 		undoTransfer(getDb(), txn);
+	},
+
+	/** Put a tag (by name; a new one is made) on this transaction. */
+	tagAdd: async ({ request }: Event) => {
+		const form = await request.formData();
+		const txn = id(form);
+		if (!txn) return fail(400);
+		try {
+			addTag(getDb(), [txn], String(form.get('tag') ?? ''));
+		} catch (e) {
+			if (e instanceof TagProblem) return fail(400, { message: e.message });
+			throw e;
+		}
+	},
+
+	tagRemove: async ({ request }: Event) => {
+		const form = await request.formData();
+		const txn = id(form);
+		const tag = id(form, 'tagId');
+		if (!txn || !tag) return fail(400);
+		removeTag(getDb(), [txn], tag);
 	},
 
 	duplicate: async ({ request }: Event) => {

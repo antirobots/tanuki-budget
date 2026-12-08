@@ -1,7 +1,8 @@
 /** Tags, with a made-up household: chequing, a card shared half with Sam, a shop account. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
-import { recordStep, undo } from './undo.ts';
+import { recordStep, undo, undoState } from './undo.ts';
+import { transactionRows } from './inbox/queries.ts';
 import {
 	addTag,
 	deleteTag,
@@ -188,4 +189,22 @@ it('undoes tagging and deleting a tag', () => {
 	undo(db);
 	expect(listTags(db)).toEqual([]);
 	expect(db.prepare('SELECT COUNT(*) FROM transaction_tags').pluck().get()).toBe(0);
+});
+
+it('shows each row’s tags in transaction lists', () => {
+	addTag(db, [a], 'Trip');
+	const rows = transactionRows(db, { where: '1', params: [] });
+	expect(rows.find((r) => r.id === a)!.tags).toEqual([{ id: 1, name: 'Trip' }]);
+	expect(rows.find((r) => r.id === b)!.tags).toEqual([]);
+});
+
+it('names tagging steps for the Undo button', () => {
+	recordStep(db, 'Tag', () => addTag(db, [a], 'Trip'));
+	expect(undoState(db).undo).toBe('Tag Shop -$50.00 #Trip');
+	recordStep(db, 'Tag transactions', () => addTag(db, [b, c], 'Trip'));
+	expect(undoState(db).undo).toBe('Tag transactions (2 transactions) #Trip');
+	recordStep(db, 'Rename tag', () => renameTag(db, 1, 'Paris'));
+	expect(undoState(db).undo).toBe('Rename tag #Paris');
+	recordStep(db, 'Delete tag', () => deleteTag(db, 1));
+	expect(undoState(db).undo).toBe('Delete tag #Paris');
 });

@@ -237,6 +237,7 @@
 			<TransactionRow
 				{r}
 				categories={data.categories}
+				allTags={data.allTags}
 				accounts={openAccounts}
 				today={data.today}
 				submit={keep}
