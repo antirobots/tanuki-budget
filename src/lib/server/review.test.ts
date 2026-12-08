@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import { monthBudget } from './budget/budget.ts';
 import { setEverydayGroups } from './pace.ts';
+import { addTag } from './tags.ts';
 import { lastFinished, markReviewSeen, monthReview, reviewNote } from './review.ts';
 
 let db: DB;
@@ -145,4 +146,16 @@ describe('the Inbox note', () => {
 		expect(reviewNote(db, '2026-11-02')).toBeNull();
 		expect(reviewNote(db, '2026-12-08')).not.toBeNull(); // October seen; November still new
 	});
+});
+
+it('lists the tags used in the month with their totals', () => {
+	const ids = db
+		.prepare(`SELECT id FROM transactions WHERE payee IN ('Bistro', 'Gift shop') ORDER BY date`)
+		.pluck()
+		.all() as number[];
+	addTag(db, ids, 'Party');
+	addTag(db, [1], 'Old'); // October only
+	expect(monthReview(db, '2026-11', TODAY)!.tags).toMatchObject([
+		{ name: 'Party', in: 500, out: 7000, net: -6500, count: 2 }
+	]);
 });

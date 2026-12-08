@@ -18,6 +18,7 @@
 		['spending', 'Spending'],
 		['pace', 'Pace'],
 		['review', 'Review'],
+		['tags', 'Tags'],
 		['trends', 'Trends'],
 		['income', 'Income vs expense'],
 		['age', 'Age of money'],

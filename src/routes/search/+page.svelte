@@ -32,11 +32,11 @@
 
 <form method="GET" class="filters" data-sveltekit-keepfocus>
 	<label class="words"
-		><span>Payee, memo, category or amount</span><input
+		><span>Payee, memo, category, tag or amount</span><input
 			name="q"
 			value={data.q}
 			type="search"
-			placeholder="e.g. costco, 42.10, >500"
+			placeholder="e.g. costco, 42.10, >500, #trip"
 			autocomplete="off"
 		/></label
 	>
@@ -46,7 +46,8 @@
 </form>
 <p class="hint muted">
 	Every word must match. A number finds that amount (spent or received); <code>&gt;500</code> and
-	<code>&lt;20</code> find amounts over or under. Closed accounts are included.
+	<code>&lt;20</code> find amounts over or under. <code>#trip</code> finds a tag (write spaces as
+	dashes: <code>#side-business</code>). Closed accounts are included.
 </p>
 
 {#if asked}

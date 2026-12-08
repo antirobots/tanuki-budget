@@ -4,6 +4,7 @@ import type { Cents } from '../money.ts';
 import { addMonths, budgetStart, monthBudget, monthOf, type Month } from './budget/budget.ts';
 import { spendingPace } from './pace.ts';
 import { spending, transactionsFor, type Outflow } from './insights.ts';
+import { tagTotals, type TagTotal } from './tags.ts';
 
 /** A group or category, keyed as Insights picks are: 'g:3', 'c:12'. */
 export interface ReviewLine {
@@ -37,6 +38,8 @@ export interface Review {
 	largest: Outflow[];
 	/** Spending without a category yet (outside the budget). */
 	uncategorised: Cents;
+	/** Tags used this month, with money in and out (every account, your part). */
+	tags: TagTotal[];
 }
 
 const SHOWN = 5;
@@ -117,7 +120,8 @@ export function monthReview(db: DB, month: Month, today: string): Review | null 
 			.slice(0, SHOWN),
 		uncategorised: spending(db, range)
 			.filter((c) => c.categoryId === null)
-			.reduce((s, c) => s + c.amount, 0)
+			.reduce((s, c) => s + c.amount, 0),
+		tags: tagTotals(db, { from: `${month}-01`, to: `${addMonths(month, 1)}-01` })
 	};
 }
 

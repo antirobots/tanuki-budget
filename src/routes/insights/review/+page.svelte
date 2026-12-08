@@ -168,6 +168,25 @@
 		</div>
 	</div>
 
+	{#if r.tags.length}
+		<div class="card">
+			<h2>Tags this month</h2>
+			<ul class="lines">
+				{#each r.tags as t (t.id)}
+					<li>
+						<a href="/insights/tags?show={t.id}">#{t.name}</a>
+						<span class="muted"
+							>{t.count} transaction{t.count === 1 ? '' : 's'}{#if t.in}
+								· in {formatMoney(t.in)}{/if}{#if t.out}
+								· out {formatMoney(t.out)}{/if}</span
+						>
+						<span class="num">{formatMoney(t.net)}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
 	{#if data.picked}
 		<TxnList title={pickedTitle} rows={data.picked} {today} closeHref="?month={data.month}" />
 	{/if}
