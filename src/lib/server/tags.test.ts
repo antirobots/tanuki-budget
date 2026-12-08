@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import { recordStep, undo, undoState } from './undo.ts';
 import { transactionRows } from './inbox/queries.ts';
+import { saveRule } from './inbox/rules.ts';
 import {
 	addTag,
 	deleteTag,
@@ -207,4 +208,11 @@ it('names tagging steps for the Undo button', () => {
 	expect(undoState(db).undo).toBe('Rename tag #Paris');
 	recordStep(db, 'Delete tag', () => deleteTag(db, 1));
 	expect(undoState(db).undo).toBe('Delete tag #Paris');
+});
+
+it('names a payee rule step after the payee, even when it makes a tag', () => {
+	recordStep(db, 'Save payee rule', () =>
+		saveRule(db, { payee: 'Etsy', categoryId: null, tags: ['Side business'] })
+	);
+	expect(undoState(db).undo).toBe('Save payee rule Etsy');
 });

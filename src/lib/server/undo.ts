@@ -173,9 +173,9 @@ function subjectOf(db: DB, stepId: number): string | null {
 			.get([...ids][0]) as { payee: string; amount: number } | undefined;
 		return t ? `${t.payee || 'transaction'} ${formatMoney(t.amount)} #${tag}` : `#${tag}`;
 	}
-	if (tagRow) return `#${val(tagRow).name}`;
 	const rule = rows.find((r) => r.tbl === 'payee_rules');
 	if (rule) return String(val(rule).payee);
+	if (tagRow) return `#${val(tagRow).name}`;
 	const txns = new Map<unknown, Record<string, unknown>>();
 	for (const r of rows)
 		if (r.tbl === 'transactions' || r.tbl === 'scheduled_transactions')
