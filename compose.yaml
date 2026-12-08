@@ -1,0 +1,18 @@
+# Run Tanuki: `docker compose up -d --build` in this folder.
+# Settings go in a file named .env beside this one (see .env.example).
+services:
+  tanuki:
+    build: .
+    image: tanuki:latest
+    container_name: tanuki
+    restart: unless-stopped
+    ports:
+      - '${TANUKI_PORT:-3000}:3000'
+    # TZ, ORIGIN and any other settings come from .env, only when they're set there.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Everything Tanuki keeps. Back this folder up (the host's own backups cover it).
+      # It must be writable by user 1000 inside the container: chown 1000:1000 data
+      - ./data:/app/data

@@ -1,0 +1,10 @@
+.git
+.svelte-kit
+build
+node_modules
+data
+*.db
+*.db-*
+HANDOFF.md
+.env
+.env.*

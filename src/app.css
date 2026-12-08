@@ -1,0 +1,283 @@
+:root {
+	/* Light: Alucard, the light version of the Dracula theme. */
+	--bg: #fffbeb;
+	--surface: #ffffff;
+	--surface-2: #f6f1dc;
+	--text: #1f1f1f;
+	--text-2: #6b665c; /* Quiet text: grey, so purple only means a link or button. */
+	--line: #e4e0d0;
+	--accent: #644ac9;
+	--negative: #cb3a2a;
+	--warning: #846e15;
+	--positive: #14710a;
+	--shared: #a3144d;
+	--extra: #036a96;
+	/* Chart series, in this order (checked for colour-blind separation, 2026-12-06). */
+	--series-1: #644ac9;
+	--series-2: #c25a1c;
+	--series-3: #037fa8;
+	--series-4: #a68a10;
+	--series-5: #c94a86;
+	--series-6: #3d8f14;
+	--series-other: #8d8aa3;
+	--radius: 8px;
+	--font: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--mono: ui-monospace, 'SF Mono', Menlo, monospace;
+	color-scheme: light;
+}
+
+/* Dark: Dracula, when chosen in Settings or when the device is in dark mode. */
+:root[data-theme='dark'] {
+	/* Quiet text is a plain grey, so purple only ever means something you can click. */
+	--bg: #21222c;
+	--surface: #282a36;
+	--surface-2: #343746;
+	--text: #f8f8f2;
+	--text-2: #b0b2be;
+	--line: #44475a;
+	--accent: #bd93f9;
+	--negative: #ff6e6e;
+	--warning: #f1fa8c;
+	--positive: #50fa7b;
+	--shared: #ff79c6;
+	--extra: #8be9fd;
+	--series-1: #9a7bea;
+	--series-2: #e0823a;
+	--series-3: #26a9c4;
+	--series-4: #b59618;
+	--series-5: #e0559f;
+	--series-6: #2fb456;
+	--series-other: #6f7391;
+	color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+	/* Only "Same as this device" follows the device; every named theme is left alone. */
+	:root:not([data-theme]),
+	:root[data-theme='system'] {
+		--bg: #21222c;
+		--surface: #282a36;
+		--surface-2: #343746;
+		--text: #f8f8f2;
+		--text-2: #b0b2be;
+		--line: #44475a;
+		--accent: #bd93f9;
+		--negative: #ff6e6e;
+		--warning: #f1fa8c;
+		--positive: #50fa7b;
+		--shared: #ff79c6;
+		--extra: #8be9fd;
+		--series-1: #9a7bea;
+		--series-2: #e0823a;
+		--series-3: #26a9c4;
+		--series-4: #b59618;
+		--series-5: #e0559f;
+		--series-6: #2fb456;
+		--series-other: #6f7391;
+		color-scheme: dark;
+	}
+}
+
+/* More themes, chosen in Settings (added 2026-12-08). */
+/* Solarized Light: the theme's own colours, with text colours darkened or lightened where needed to read well (4.5:1). */
+:root[data-theme='solarized'] {
+	--bg: #eee8d5;
+	--surface: #fdf6e3;
+	--surface-2: #f5eedb;
+	--text: #073642;
+	--text-2: #566c73;
+	--line: #e0d9c3;
+	--accent: #1e6ca4;
+	--negative: #c22c29;
+	--warning: #826300;
+	--positive: #606e00;
+	--shared: #ba3072;
+	--extra: #1e746d;
+	--series-1: #268bd2;
+	--series-2: #cb4b16;
+	--series-3: #2aa198;
+	--series-4: #b58900;
+	--series-5: #d33682;
+	--series-6: #859900;
+	--series-other: #93a1a1;
+	color-scheme: light;
+}
+
+/* Catppuccin Latte: the theme's own colours, with text colours darkened or lightened where needed to read well (4.5:1). */
+:root[data-theme='latte'] {
+	--bg: #e6e9ef;
+	--surface: #eff1f5;
+	--surface-2: #dce0e8;
+	--text: #4c4f69;
+	--text-2: #5c5f77;
+	--line: #ccd0da;
+	--accent: #8538ea;
+	--negative: #ce0f38;
+	--warning: #8f5b13;
+	--positive: #2f7620;
+	--shared: #9a4e86;
+	--extra: #03709c;
+	--series-1: #8839ef;
+	--series-2: #fe640b;
+	--series-3: #04a5e5;
+	--series-4: #df8e1d;
+	--series-5: #ea76cb;
+	--series-6: #40a02b;
+	--series-other: #9ca0b0;
+	color-scheme: light;
+}
+
+/* Everforest Dark: the theme's own colours, with text colours darkened or lightened where needed to read well (4.5:1). */
+:root[data-theme='everforest'] {
+	--bg: #2d353b;
+	--surface: #343f44;
+	--surface-2: #3d484d;
+	--text: #d3c6aa;
+	--text-2: #9faba2;
+	--line: #475258;
+	--accent: #7fbbb3;
+	--negative: #ea9092;
+	--warning: #dbbc7f;
+	--positive: #a7c080;
+	--shared: #d699b6;
+	--extra: #83c092;
+	--series-1: #7fbbb3;
+	--series-2: #e69875;
+	--series-3: #83c092;
+	--series-4: #dbbc7f;
+	--series-5: #d699b6;
+	--series-6: #a7c080;
+	--series-other: #7a8478;
+	color-scheme: dark;
+}
+
+/* Gruvbox Dark: the theme's own colours, with text colours darkened or lightened where needed to read well (4.5:1). */
+:root[data-theme='gruvbox'] {
+	--bg: #1d2021;
+	--surface: #282828;
+	--surface-2: #3c3836;
+	--text: #ebdbb2;
+	--text-2: #a89984;
+	--line: #504945;
+	--accent: #fe8019;
+	--negative: #fb5440;
+	--warning: #fabd2f;
+	--positive: #b8bb26;
+	--shared: #d3869b;
+	--extra: #8ec07c;
+	--series-1: #fe8019;
+	--series-2: #83a598;
+	--series-3: #8ec07c;
+	--series-4: #fabd2f;
+	--series-5: #d3869b;
+	--series-6: #b8bb26;
+	--series-other: #928374;
+	color-scheme: dark;
+}
+
+/* Fonts, chosen in Settings (Figtree unless another is chosen). */
+:root[data-font='geist'] {
+	--font: 'Geist Variable', system-ui, sans-serif;
+}
+:root[data-font='inter'] {
+	--font: 'Inter Variable', system-ui, sans-serif;
+}
+:root[data-font='plex'] {
+	--font: 'IBM Plex Sans Variable', system-ui, sans-serif;
+}
+:root[data-font='noto'] {
+	--font: 'Noto Sans Variable', system-ui, sans-serif;
+}
+:root[data-font='system'] {
+	--font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Pale backgrounds behind coloured text, worked out from each colour. */
+:root {
+	--accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+	--positive-soft: color-mix(in srgb, var(--positive) 16%, var(--surface));
+	--negative-soft: color-mix(in srgb, var(--negative) 16%, var(--surface));
+	--warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+	--shared-soft: color-mix(in srgb, var(--shared) 16%, var(--surface));
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	/* 10% larger than the browser default of 15px we started with (2026-11-21). */
+	font: 16.5px/1.45 var(--font);
+	-webkit-font-smoothing: antialiased;
+}
+
+a {
+	color: inherit;
+}
+
+/* Buttons look the same on every page. :where keeps these weak, so a page's own button
+   styles (icon buttons, the toast) still win. */
+:where(button) {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 6px 12px;
+	cursor: pointer;
+}
+:where(button):hover:not(:disabled) {
+	background: var(--surface-2);
+}
+:where(button):disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+:where(button.primary) {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--surface);
+	font-weight: 600;
+}
+:where(button.primary):hover:not(:disabled) {
+	background: var(--accent);
+	filter: brightness(1.1);
+}
+/* Text boxes too. */
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+	font: inherit;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 6px 10px;
+}
+:where(button, a, input, select, summary):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.num {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	text-align: right;
+}
+
+.neg {
+	color: var(--negative);
+}
+
+.muted {
+	color: var(--text-2);
+}
