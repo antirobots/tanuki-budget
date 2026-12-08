@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import { recordStep, undo, undoState } from './undo.ts';
 import { transactionRows } from './inbox/queries.ts';
-import { saveRule } from './inbox/rules.ts';
+import { RuleProblem, saveRule } from './inbox/rules.ts';
 import {
 	addTag,
 	deleteTag,
@@ -215,4 +215,17 @@ it('names a payee rule step after the payee, even when it makes a tag', () => {
 		saveRule(db, { payee: 'Etsy', categoryId: null, tags: ['Side business'] })
 	);
 	expect(undoState(db).undo).toBe('Save payee rule Etsy');
+});
+
+it('names a step by its transaction when tags only change along with it', () => {
+	addTag(db, [a], 'Trip');
+	recordStep(db, 'Delete', () => db.prepare('DELETE FROM transactions WHERE id = ?').run(a));
+	expect(undoState(db).undo).toBe('Delete Shop -$50.00');
+});
+
+it('turns a bad tag on a payee rule into a message', () => {
+	expect(() => saveRule(db, { payee: 'X', categoryId: null, tags: ['#'] })).toThrow(RuleProblem);
+	expect(() => saveRule(db, { payee: 'X', categoryId: null, tags: ['x'.repeat(41)] })).toThrow(
+		RuleProblem
+	);
 });

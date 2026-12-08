@@ -68,6 +68,12 @@
 		selecting = false;
 		selected = [];
 	}
+	// Another account or page shows other rows: nothing stays ticked that can't be seen.
+	const where = $derived(`${a.id}:${data.pageNo}`);
+	$effect(() => {
+		void where;
+		selected = [];
+	});
 
 	/** The "close this account?" question, open or not. */
 	let closing = $state(false);

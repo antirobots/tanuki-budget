@@ -161,21 +161,23 @@ function subjectOf(db: DB, stepId: number): string | null {
 	// Tagging: the transaction (or how many) and the tag; managing a tag: the tag.
 	const tagRow = rows.find((r) => r.tbl === 'tags');
 	const links = rows.filter((r) => r.tbl === 'transaction_tags');
-	if (links.length && (!tagRow || tagRow.op === 'insert')) {
+	// Only when tagging is what the step did: a deleted transaction takes its links with it,
+	// and an import or a rule can tag rows as it goes; those are named as usual.
+	const aboutTags = !rows.some((r) => r.tbl === 'transactions' || r.tbl === 'payee_rules');
+	if (aboutTags && links.length && (!tagRow || tagRow.op === 'insert')) {
 		const tagId = val(links[0]).tag_id;
 		const tag = tagRow
 			? val(tagRow).name
 			: db.prepare('SELECT name FROM tags WHERE id = ?').pluck().get(tagId);
 		const ids = new Set(links.map((r) => val(r).transaction_id));
 		if (ids.size > 1) return `(${ids.size} transactions) #${tag}`;
-		const t = db
-			.prepare('SELECT payee, amount FROM transactions WHERE id = ?')
-			.get([...ids][0]) as { payee: string; amount: number } | undefined;
+		const t = db.prepare('SELECT payee, amount FROM transactions WHERE id = ?').get([...ids][0]) as
+			{ payee: string; amount: number } | undefined;
 		return t ? `${t.payee || 'transaction'} ${formatMoney(t.amount)} #${tag}` : `#${tag}`;
 	}
 	const rule = rows.find((r) => r.tbl === 'payee_rules');
 	if (rule) return String(val(rule).payee);
-	if (tagRow) return `#${val(tagRow).name}`;
+	if (aboutTags && tagRow) return `#${val(tagRow).name}`;
 	const txns = new Map<unknown, Record<string, unknown>>();
 	for (const r of rows)
 		if (r.tbl === 'transactions' || r.tbl === 'scheduled_transactions')

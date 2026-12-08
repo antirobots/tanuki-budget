@@ -5,7 +5,7 @@
  * fill in the ones already waiting in the Inbox. Approved transactions aren't changed.
  */
 import type { DB } from '../db/index.ts';
-import { tagNamed, type Tag } from '../tags.ts';
+import { tagNamed, TagProblem, type Tag } from '../tags.ts';
 
 export interface PayeeRule {
 	id: number;
@@ -89,7 +89,16 @@ export function saveRule(
 			const put = db.prepare(
 				'INSERT OR IGNORE INTO payee_rule_tags (rule_id, tag_id) VALUES (?, ?)'
 			);
-			for (const name of rule.tags) if (name.trim()) put.run(id, tagNamed(db, name));
+			for (const name of rule.tags)
+				if (name.trim()) {
+					try {
+						put.run(id, tagNamed(db, name));
+					} catch (e) {
+						// Shown on the rules page like the rule's other problems.
+						if (e instanceof TagProblem) throw new RuleProblem(e.message);
+						throw e;
+					}
+				}
 		}
 		return id;
 	})();
@@ -109,7 +118,7 @@ function saveRuleOnly(
 	const match = (rule.match ?? '').trim();
 	if (!payee) throw new RuleProblem('Enter the payee.');
 	if (match && match.length < 3) throw new RuleProblem('Use at least 3 letters of the bank text.');
-	if (rule.categoryId === null && !match && !rule.tags?.some((t) => t.trim()))
+	if (rule.categoryId === null && !match && !rule.tags?.some((t) => t.replace(/#/g, '').trim()))
 		throw new RuleProblem('Choose a category, a tag, or the bank text that means this payee.');
 	if (rule.categoryId !== null) {
 		const kind = db
