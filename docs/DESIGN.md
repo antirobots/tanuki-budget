@@ -779,6 +779,12 @@ owner; built in this order, each checked in the app before the next.
 - Drawn by Tanuki like the other charts (no chart library). Builder's calls: exact layout,
   colours from the series tokens, how the Settings tick list looks.
 
+**Built 2026-12-08:** `src/lib/server/pace.ts` (figures, setting `everyday_groups`),
+`src/lib/pace.ts` (the wording), Settings → Budget → Everyday spending, `/insights/pace`
+(`PaceChart.svelte`), the line on the budget page. A first month of history that starts
+part way through isn't counted as usual; a hidden group stops counting (Settings doesn't
+list it).
+
 ### Month in review
 
 **Why:** at the end of a month, to know **where the money went** and **whether the budget
