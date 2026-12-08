@@ -16,6 +16,7 @@
 
 	const TABS = [
 		['spending', 'Spending'],
+		['pace', 'Pace'],
 		['trends', 'Trends'],
 		['income', 'Income vs expense'],
 		['age', 'Age of money'],
@@ -38,7 +39,7 @@
 	{#each TABS as [slug, label] (slug)}
 		{@const here = page.url.pathname === `/insights/${slug}`}
 		<a
-			href="/insights/{slug}{['age', 'net-worth', 'ahead', 'subscriptions'].includes(slug)
+			href="/insights/{slug}{['pace', 'age', 'net-worth', 'ahead', 'subscriptions'].includes(slug)
 				? ''
 				: carry}"
 			aria-current={here ? 'page' : undefined}>{label}</a
