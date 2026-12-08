@@ -38,6 +38,7 @@ import {
 import { categoryOptions } from '#lib/server/inbox/queries.ts';
 import { dismissIssue, fixIssue, healthCheck, HealthProblem } from '#lib/server/budget/health.ts';
 import { parseMoney } from '#lib/money.ts';
+import { spendingPace } from '#lib/server/pace.ts';
 import { todayIso } from '#lib/format.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -52,7 +53,7 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 	const db = getDb();
 	const start = budgetStart(db);
 	const current = monthOf(today);
-	if (!start) return { started: false as const, current };
+	if (!start) return { started: false as const, current, pace: null };
 
 	const asked = url.searchParams.get('month');
 	const last = addMonths(current, MONTHS_AHEAD);
@@ -72,6 +73,8 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 		current,
 		budget,
 		autoValues,
+		/** Everyday spending against the budget (Spending pace); null when it's off. */
+		pace: spendingPace(db, month, today),
 		/** Each category's transactions this month (what its Activity is made of). */
 		activity: monthActivity(db, month),
 		/** Categories that were never used, so can be deleted rather than hidden. */

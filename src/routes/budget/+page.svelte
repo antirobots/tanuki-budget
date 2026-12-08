@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { paceText, paceWarns } from '#lib/pace.ts';
 	import { enhance } from '$app/forms';
 	import CategoryPicker from '#lib/components/CategoryPicker.svelte';
 	import { keepPage, type FormState, act } from '#lib/forms.ts';
@@ -218,6 +219,15 @@
 					<span>{b.readyToAssign < 0 ? 'Assigned more than you have' : 'Ready to Assign'}</span>
 				</div>
 			</header>
+
+			{#if data.pace && paceText(data.pace)}
+				<a
+					class="pace"
+					class:warn={paceWarns(data.pace)}
+					href="/insights/pace?month={b.month}"
+					title="See the chart">{paceText(data.pace)}</a
+				>
+			{/if}
 
 			{#if ui.problem}<p class="error" role="alert">{ui.problem}</p>{/if}
 			{#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
@@ -568,6 +578,19 @@
 		border-left: 3px solid var(--negative);
 		padding: 8px 12px;
 		font-size: 0.9rem;
+	}
+	.pace {
+		display: inline-block;
+		margin: 0 0 10px;
+		font-size: 0.88rem;
+		color: var(--text-2);
+		text-decoration: none;
+	}
+	.pace:hover {
+		text-decoration: underline;
+	}
+	.pace.warn {
+		color: var(--warning);
 	}
 	.health {
 		border-left-color: var(--warning);

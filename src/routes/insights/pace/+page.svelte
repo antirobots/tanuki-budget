@@ -2,15 +2,16 @@
 	import { formatMoney } from '#lib/money.ts';
 	import { monthLabel } from '#lib/format.ts';
 	import PaceChart from './PaceChart.svelte';
+	import { paceText, paceWarns } from '#lib/pace.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const p = $derived(data.pace);
 	const name = $derived(monthLabel(data.month));
-	// Replaced by the shared wording (paceText) in the next step.
 	const summary = $derived(
 		p
-			? `Spent ${formatMoney(p.spent)}${p.budget !== null ? ` of ${formatMoney(p.budget)}` : ''}`
+			? (paceText(p) ??
+					`Everyday: ${formatMoney(p.spent)} spent (before the budget started, so no budget line)`)
 			: ''
 	);
 </script>
@@ -30,7 +31,7 @@
 
 {#if p}
 	<div class="card">
-		<p class="summary">
+		<p class="summary" class:warn={p && paceWarns(p)}>
 			{summary}{#if p.final}<span class="muted"> · final</span>{/if}
 		</p>
 		<PaceChart pace={p} monthName={name} />
@@ -86,6 +87,9 @@
 	.summary {
 		margin: 0 0 10px;
 		font-weight: 600;
+	}
+	.summary.warn {
+		color: var(--warning);
 	}
 	.explain p {
 		margin: 6px 0 0;

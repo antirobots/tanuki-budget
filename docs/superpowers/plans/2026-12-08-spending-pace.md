@@ -36,10 +36,12 @@
 ### Task 1: Pace figures and the everyday-groups setting
 
 **Files:**
+
 - Create: `src/lib/server/pace.ts`
 - Test: `src/lib/server/pace.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `export const EVERYDAY_SETTING = 'everyday_groups'` (JSON array of group ids)
   - `export function everydayGroups(db: DB): number[]` — ids still existing; [] on missing or bad JSON
@@ -72,8 +74,16 @@ describe('with an everyday group', () => {
 
 	it('counts everyday spending day by day against the budget so far', () => {
 		const p = spendingPace(db, '2026-12', '2026-12-08')!;
-		expect(p).toMatchObject({ days: 31, through: 8, budget: 31000, spent: 7000,
-			budgetSoFar: 8000, ahead: -1000, perDayLeft: 1000, final: false });
+		expect(p).toMatchObject({
+			days: 31,
+			through: 8,
+			budget: 31000,
+			spent: 7000,
+			budgetSoFar: 8000,
+			ahead: -1000,
+			perDayLeft: 1000,
+			final: false
+		});
 		expect(p.spentByDay).toEqual([0, 5000, 5000, 5000, 8000, 8000, 7000, 7000]);
 	});
 
@@ -122,7 +132,8 @@ describe('the everyday setting', () => {
 		setEverydayGroups(db, [2, 99]);
 		expect(everydayGroups(db)).toEqual([2]);
 		expect(everydayChoices(db).map((g) => [g.name, g.everyday])).toEqual([
-			['Bills', false], ['Everyday', true]
+			['Bills', false],
+			['Everyday', true]
 		]);
 		db.prepare(`UPDATE settings SET value = 'nonsense' WHERE key = ?`).run(EVERYDAY_SETTING);
 		expect(everydayGroups(db)).toEqual([]);
@@ -154,10 +165,12 @@ git commit -m "Spending pace: everyday spending day by day against the budget"
 ### Task 2: Choosing everyday groups in Settings
 
 **Files:**
+
 - Modify: `src/routes/settings/+page.server.ts` (load `everyday: everydayChoices(db)`; action `everyday`)
 - Modify: `src/routes/settings/+page.svelte` (a "Budget" group before "Banks and accounts")
 
 **Interfaces:**
+
 - Consumes: `everydayChoices`, `setEverydayGroups` (Task 1).
 - Produces: form action `?/everyday` taking repeated `group` fields (group ids); returns `{ everydaySaved: true }`.
 
@@ -169,10 +182,12 @@ git commit -m "Spending pace: everyday spending day by day against the budget"
 ### Task 3: The Pace tab in Insights
 
 **Files:**
+
 - Create: `src/routes/insights/pace/+page.server.ts`, `src/routes/insights/pace/+page.svelte`, `src/routes/insights/pace/PaceChart.svelte`
 - Modify: `src/routes/insights/+layout.svelte` (add `['pace', 'Pace']` to `TABS` after `spending`; add `'pace'` to the slugs that don't carry `period`)
 
 **Interfaces:**
+
 - Consumes: `spendingPace`, `Pace` (Task 1); `today`, `firstMonth` from the layout data.
 - Produces: page `/insights/pace?month=YYYY-MM` (default: today's month; clamped to `firstMonth`…today's month).
 
@@ -185,12 +200,14 @@ git commit -m "Spending pace: everyday spending day by day against the budget"
 ### Task 4: The line on the budget page
 
 **Files:**
+
 - Modify: `src/routes/budget/+page.server.ts` (load `pace: spendingPace(db, month, today)`)
 - Create: `src/lib/pace.ts` (shared wording: `export function paceText(p: Pace): string | null` — the exact copy from Global Constraints; null when `p.budget` is null)
 - Test: `src/lib/pace.test.ts`
 - Modify: `src/routes/budget/+page.svelte` (below the header, above the health notices), `src/routes/insights/pace/+page.svelte` (use `paceText`)
 
 **Interfaces:**
+
 - Consumes: `Pace` (type only, from `#lib/server/pace.ts`), `formatMoney`.
 - Produces: `paceText`.
 
