@@ -20,7 +20,8 @@ const UNTRACKED = new Set([
 	'undo_recording',
 	'ynab_plan_history',
 	'import_issues',
-	'subscription_seen'
+	'subscription_seen',
+	'review_seen'
 ]);
 
 interface TableInfo {

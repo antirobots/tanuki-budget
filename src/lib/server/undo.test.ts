@@ -134,3 +134,11 @@ describe('undo and redo', () => {
 		expect(actionLabel('/x', 'somethingNew')).toBe('Something New');
 	});
 });
+
+it('does not make undo steps of notes being seen', () => {
+	recordStep(db, 'Seen', () => {
+		db.prepare(`INSERT INTO review_seen (month, seen_at) VALUES ('2026-11', 'now')`).run();
+		db.prepare(`INSERT INTO subscription_seen (note, seen_at) VALUES ('x', 'now')`).run();
+	});
+	expect(undoState(db).undo).toBeNull();
+});
