@@ -10,6 +10,19 @@
 	const before = $derived(data.prev ? monthLabel(data.prev) : '');
 	const today = $derived(data.today);
 
+	// The review is on screen: its Inbox note can go. (Done here, not when the data loads,
+	// since hovering a link already loads it.)
+	$effect(() => {
+		if (!data.month) return;
+		const body = new FormData();
+		body.set('month', data.month);
+		void fetch('/insights/review?/seen', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+	});
+
 	/** "$X over" / "$X under" for spent against a budget. */
 	const versus = (spent: number, budget: number) =>
 		spent === budget

@@ -812,6 +812,10 @@ held**. Income and net worth are left out on purpose (Insights already covers th
   isn't in the budget, so it shows as its own line ("Not categorised yet: $X", with its
   transactions) when there is any, which also explains any gap to the Spending tab.
 
+**Built 2026-12-08:** `src/lib/server/review.ts` (figures and the note, table `review_seen`),
+`/insights/review`, the note in the Inbox. The note clears when the review is on screen (not
+when a link to it is only hovered) or with "Got it".
+
 ### Tags
 
 **Why:** to see the total of things that cut across categories: **short-lived** ones (a

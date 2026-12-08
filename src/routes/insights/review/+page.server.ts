@@ -2,7 +2,7 @@ import { getDb } from '#lib/server/db/client.ts';
 import { addMonths, budgetStart } from '#lib/server/budget/budget.ts';
 import { pickOf, transactionsFor } from '#lib/server/insights.ts';
 import { lastFinished, markReviewSeen, monthReview } from '#lib/server/review.ts';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -21,9 +21,6 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 	if (month > last) month = last;
 	if (month < first) month = first;
 
-	// Opening a review clears its Inbox note.
-	markReviewSeen(db, month);
-
 	const show = url.searchParams.get('show');
 	const pick = pickOf(show);
 	return {
@@ -34,4 +31,13 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 		show,
 		picked: pick ? transactionsFor(db, { from: month, to: month }, pick) : null
 	};
+};
+
+export const actions: Actions = {
+	/** Sent by the page once a review is on screen (not on hover, when the data is only
+	 * fetched ahead): it clears the Inbox note for that month. */
+	seen: async ({ request }) => {
+		const month = String((await request.formData()).get('month') ?? '');
+		if (MONTH.test(month)) markReviewSeen(getDb(), month);
+	}
 };
