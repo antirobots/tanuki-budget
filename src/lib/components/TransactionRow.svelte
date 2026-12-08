@@ -36,6 +36,10 @@
 		found?: boolean;
 		/** Every tag, offered when adding one. */
 		allTags?: Tag[];
+		/** Ticking rows to tag many at once (account pages): this row's tick box. */
+		selectable?: boolean;
+		selected?: boolean;
+		onselect?: (id: number, on: boolean) => void;
 	}
 	let {
 		r,
@@ -48,7 +52,10 @@
 		balance = null,
 		onrepeat,
 		found = false,
-		allTags = []
+		allTags = [],
+		selectable = false,
+		selected = false,
+		onselect
 	}: Props = $props();
 
 	let formEl: HTMLFormElement | undefined = $state();
@@ -245,7 +252,15 @@
 >
 	<input type="hidden" name="id" value={r.id} />
 	<button class="edit" formaction={act('edit')} hidden aria-hidden="true" tabindex="-1"></button>
-	<span class="date muted">{shortDate(r.date, today)}</span>
+	<span class="date muted"
+		>{#if selectable}<input
+				type="checkbox"
+				class="pick"
+				checked={selected}
+				aria-label="Tick {r.payee || 'this transaction'}"
+				onchange={(e) => onselect?.(r.id, e.currentTarget.checked)}
+			/>{/if}{shortDate(r.date, today)}</span
+	>
 	<div class="who">
 		<div class="line">
 			{#if r.kind === 'regular'}
@@ -694,6 +709,10 @@
 		border: none;
 		border-radius: 999px;
 		padding: 0 8px;
+	}
+	.pick {
+		margin: 0 6px 0 0;
+		vertical-align: middle;
 	}
 	.tag.label {
 		color: var(--accent);

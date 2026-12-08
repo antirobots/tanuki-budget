@@ -11,6 +11,7 @@
 	import ImportResults from '#lib/components/ImportResults.svelte';
 	import AccountIcon from '#lib/components/AccountIcon.svelte';
 	import TransactionRow, { listHead } from '#lib/components/TransactionRow.svelte';
+	import TagBar from '#lib/components/TagBar.svelte';
 	import { keepPage, type FormState } from '#lib/forms.ts';
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
@@ -51,6 +52,22 @@
 		watch.observe(headEl);
 		return () => watch.disconnect();
 	});
+
+	/** Ticking transactions to tag many at once. */
+	let selecting = $state(false);
+	let selected: number[] = $state([]);
+	const toggle = (id: number, on: boolean) =>
+		(selected = on ? [...selected, id] : selected.filter((x) => x !== id));
+	const tagsOnSelected = $derived.by(() => {
+		const seen = new Map<number, { id: number; name: string }>();
+		for (const r of data.rows)
+			if (selected.includes(r.id)) for (const t of r.tags) seen.set(t.id, t);
+		return [...seen.values()].sort((x, y) => x.name.localeCompare(y.name));
+	});
+	function stopSelecting() {
+		selecting = false;
+		selected = [];
+	}
 
 	/** The "close this account?" question, open or not. */
 	let closing = $state(false);
@@ -231,6 +248,29 @@
 {/if}
 
 {#if data.rows.length}
+	<div class="select-bar">
+		{#if selecting}
+			<span class="muted">Tick the transactions to tag.</span>
+			<button
+				type="button"
+				class="link small"
+				onclick={() => (selected = data.rows.map((r) => r.id))}>Tick all on this page</button
+			>
+			<button type="button" class="link small" onclick={stopSelecting}>Done</button>
+		{:else}
+			<button type="button" class="link small" onclick={() => (selecting = true)}
+				>Tag several…</button
+			>
+		{/if}
+	</div>
+	{#if selected.length}
+		<TagBar
+			{selected}
+			allTags={data.allTags}
+			onThem={tagsOnSelected}
+			onclear={() => (selected = [])}
+		/>
+	{/if}
 	<div class="list">
 		{@render listHead(true)}
 		{#each data.rows as r (r.id)}
@@ -245,6 +285,9 @@
 				balance={r.runningBalance}
 				onrepeat={a.closed ? undefined : (t) => scheduled?.startFrom(t)}
 				found={r.id === data.show}
+				selectable={selecting}
+				selected={selected.includes(r.id)}
+				onselect={toggle}
 			/>
 		{/each}
 	</div>
@@ -458,5 +501,13 @@
 		.wide {
 			display: none;
 		}
+	}
+	.select-bar {
+		display: flex;
+		gap: 14px;
+		align-items: baseline;
+		justify-content: flex-end;
+		font-size: 0.85rem;
+		margin: 4px 0 6px;
 	}
 </style>

@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/format.ts';
+import { tagActions } from '#lib/server/tagActions.ts';
 import { listTags } from '#lib/server/tags.ts';
 import { getDb } from '#lib/server/db/client.ts';
 import { receiveFiles } from '#lib/server/inbox/importer.ts';
@@ -139,6 +140,7 @@ function money(form: FormData, name: string): number {
 export const actions: Actions = {
 	// Category, payee, share, transfers and approving, as in the Inbox.
 	...rowActions,
+	...tagActions,
 
 	addStatement: splitAction((id, f) =>
 		addStatement(getDb(), id, String(f.get('date') ?? ''), money(f, 'newBalance'))
