@@ -116,6 +116,24 @@ describe('with an everyday group', () => {
 	});
 });
 
+describe('fixes from review', () => {
+	beforeEach(() => setEverydayGroups(db, [2]));
+
+	it('leaves a first month that starts part way through out of the usual line', () => {
+		db.exec(`DELETE FROM transaction_lines WHERE transaction_id IN
+		           (SELECT id FROM transactions WHERE date < '2026-11-01')`);
+		db.exec(`DELETE FROM transactions WHERE date < '2026-11-01'`);
+		spend('2026-10-20', 2, -500); // history starts on Oct 20
+		expect(spendingPace(db, '2026-12', '2026-12-08')!.usualByDay![0]).toBe(9000);
+	});
+
+	it('stops counting a group once it is hidden, as Settings no longer lists it', () => {
+		db.exec('UPDATE category_groups SET hidden = 1 WHERE id = 2');
+		expect(everydayGroups(db)).toEqual([]);
+		expect(spendingPace(db, '2026-12', '2026-12-08')).toBeNull();
+	});
+});
+
 describe('the everyday setting', () => {
 	it('lists groups with spending categories and keeps only real ones', () => {
 		setEverydayGroups(db, [2, 99]);

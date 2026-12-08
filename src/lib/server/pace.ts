@@ -15,7 +15,7 @@ export const EVERYDAY_SETTING = 'everyday_groups';
 /** How many months before make up "usual". */
 const USUAL_MONTHS = 3;
 
-/** The groups marked everyday that still exist. */
+/** The groups marked everyday that still exist and aren't hidden (Settings lists only those). */
 export function everydayGroups(db: DB): number[] {
 	const raw = db
 		.prepare('SELECT value FROM settings WHERE key = ?')
@@ -36,7 +36,9 @@ export function everydayGroups(db: DB): number[] {
 }
 
 function existing(db: DB, ids: number[]): number[] {
-	const found = new Set(db.prepare('SELECT id FROM category_groups').pluck().all() as number[]);
+	const found = new Set(
+		db.prepare('SELECT id FROM category_groups WHERE hidden = 0').pluck().all() as number[]
+	);
 	return [...new Set(ids)].filter((i) => found.has(i));
 }
 
@@ -153,7 +155,12 @@ export function spendingPace(db: DB, month: Month, today: string): Pace | null {
 
 	// Usual: the months before this one that the history covers.
 	const first = db.prepare('SELECT MIN(date) FROM transactions').pluck().get() as string | null;
-	const firstMonth = first ? monthOf(first) : month;
+	// A first month that starts part way through isn't a full month of habits.
+	const firstMonth = !first
+		? month
+		: first.endsWith('-01')
+			? monthOf(first)
+			: addMonths(monthOf(first), 1);
 	const before: Cents[][] = [];
 	for (let i = 1; i <= USUAL_MONTHS; i++) {
 		const m = addMonths(month, -i);

@@ -104,7 +104,15 @@
 	<section class="group" aria-labelledby="g-budget">
 		<h2 id="g-budget">Budget</h2>
 		<div class="panel">
-			<form method="POST" action="?/everyday" use:enhance class="row stack">
+			<form
+				method="POST"
+				action="?/everyday"
+				use:enhance={() =>
+					async ({ update }) =>
+						// Keep the ticks as saved: a reset would clear boxes that didn't change.
+						update({ reset: false })}
+				class="row stack"
+			>
 				<fieldset class="everyday">
 					<legend class="text">
 						<span class="label">Everyday spending</span>
