@@ -744,6 +744,103 @@ Step 8 (D7, D14).
 - **Budget groups:** the group name is bigger and bolder than its categories, with space
   above and a thin line under it. A tinted band was tried and judged too strong.
 
+## Spending pace, Month in review, Tags (decided 2026-12-08)
+
+Three features taken from a comparison with Copilot Money. Decided one at a time with the
+owner; built in this order, each checked in the app before the next.
+
+### Spending pace
+
+**Why:** to see at a glance whether **everyday spending** is on track this month.
+
+- **What counts (owner's choice): groups marked "everyday"** in Settings (one tick per
+  category group; none ticked means Spending pace is off and nothing shows). A category
+  moved to another group follows its group. Considered and not chosen: ticking categories
+  one by one (more to keep up), and guessing bills automatically (hard to tell why
+  something was left in or out).
+- **Main line (owner's choice): the budget.** What's assigned this month to the everyday
+  groups' categories, spread evenly over the month's days: by day _d_ of an _n_-day month,
+  assigned × _d_ / _n_. On track means spending no faster than that.
+- **Faint second line (owner's choice): usual months**, what had been spent by each day of
+  the month, averaged over the **last 3 full months** (builder's call: smooths one odd
+  month, follows current habits). A day past a shorter month's end counts as that month's
+  total.
+- **Spending** is your part, counted as the budget's Activity counts it (outflows less
+  refunds in those categories; on a split account your share only; pending included).
+  Transfers, card payments and pot categories are never everyday spending.
+- **Shows:** spent so far against the budget line on today's date: "$X ahead of pace" (spent
+  more than the line) or "$X under pace", and "about $Y a day left" (assigned less spent,
+  over the days left including today; "nothing left" when overspent).
+- **Where (owner's choice):** one line at the top of the **budget page** for the month shown
+  ("Everyday: $290 ahead of pace · about $97 a day left"), which opens a new **Pace** tab in
+  Insights with the chart (both lines and spending day by day; ‹ › to earlier months, where
+  the whole month is shown and the result is final). The budget line isn't shown for
+  months still to come.
+- Drawn by Tanuki like the other charts (no chart library). Builder's calls: exact layout,
+  colours from the series tokens, how the Settings tick list looks.
+
+### Month in review
+
+**Why:** at the end of a month, to know **where the money went** and **whether the budget
+held**. Income and net worth are left out on purpose (Insights already covers them).
+
+- **A Review tab in Insights**, one finished month at a time (‹ › to step; the current
+  month isn't reviewed until it's over). Two parts:
+  - **Did you stick to your budget?** Total spent against total assigned (spending
+    categories only: card payments, pots and Ready to Assign left out), over or under; the
+    everyday result (Spending pace's final figure, when everyday groups are set); and **each
+    category that spent more than was assigned to it that month**, by how much, marked
+    "went below zero" when it also ended the month overspent (carried into the next
+    month). Builder's call: assigned means the month's Assigned as it stands (money moved
+    in during the month counts), so the review of a past month doesn't change unless that
+    month is edited.
+  - **Where it went:** spending by group (a bar), the biggest categories, the biggest
+    changes from the month before (by amount), and the largest single purchases (builder's
+    call: 5 of each). Any of them opens its transactions, as on the other tabs.
+  - Later, once Tags exist: the tags used that month with their totals.
+- **A note in the Inbox (owner's choice)** from the 1st of the next month: "November in
+  review is ready", linking to the tab. It goes away once the review is opened or
+  dismissed, like the subscription notes (stored the same way, not an undo step).
+- Your part only, as everywhere else. **Built on the budget's figures** (Assigned and
+  Activity): totals agree with the budget page for the month. Spending without a category
+  isn't in the budget, so it shows as its own line ("Not categorised yet: $X", with its
+  transactions) when there is any, which also explains any gap to the Spending tab.
+
+### Tags
+
+**Why:** to see the total of things that cut across categories: **short-lived** ones (a
+trip, a renovation) and **ongoing** ones (a side business such as an online shop).
+
+- A tag is a name (and an optional colour, builder's call). A transaction can have **any
+  number of tags**; a tag belongs to the whole transaction, not to one part of a split.
+- **Tagging (owner's choice, three ways):**
+  - **One at a time:** in a transaction's details, next to the memo: pick existing tags or
+    type a new one.
+  - **Many at once:** tick transactions on an account page or in Search results, then "Tag
+    N transactions…" (and "Remove tag…"). One undo step.
+  - **Automatically:** a payee rule can also add tags, so matching downloads arrive tagged
+    (filled in like the rule's category, ready to approve).
+  - **Not built: "trip mode"** (switching a tag on for some dates): it would also tag what
+    happens at home on those dates, and the mistakes would be easy to miss.
+- **Totals show money in and out** (a side business has both): **in** is every tagged
+  transaction that brought money in (sales, income, refunds), **out** every one that took
+  money out, **net** the two together, at your part (on a split account, without the
+  partner's share). Builder's call: a refund counts as money in, so a trip's net is what it
+  really cost. A transfer can carry a tag but doesn't count in the totals. Every account
+  counts, budget or tracking, so a side business run through its own account still adds up.
+- **Where tags show:** small chips on the transaction row (Inbox, account pages, Search);
+  Search can find by tag; a **Tags tab in Insights** lists each tag with in, out, net,
+  number of transactions and first–last dates, and opens its transactions; Month in review
+  lists the month's tags.
+- **Managing tags** (rename, merge into another, delete) on the Tags tab. Deleting a tag
+  removes it from its transactions, not the transactions.
+- Every tagging change is an undo step.
+
+**How (builder's calls for all three):** worked out on the server from the transactions,
+like the rest of Insights (`insights.ts` style); nothing pre-computed or stored except the
+settings, the seen-notes and the tags themselves. New tables: tags and transaction–tag
+links (a migration), and a tag list on payee rules. No new libraries.
+
 ## Deferred to build time
 
 Decided when each piece is built, with the screen in front of the owner:
