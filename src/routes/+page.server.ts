@@ -12,6 +12,7 @@ import {
 import { readUploads, uploadedFiles } from '#lib/server/inbox/uploads.ts';
 import { connectionState, fetchNow, SimplefinProblem } from '#lib/server/simplefin/sync.ts';
 import { markSeen, unseenNotes } from '#lib/server/subscriptions.ts';
+import { markReviewSeen, reviewNote } from '#lib/server/review.ts';
 import { todayIso } from '#lib/format.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,6 +24,8 @@ export const load: PageServerLoad = () => {
 		files: importStatus(db),
 		/** News from the subscription finder not seen yet. */
 		subscriptionNotes: unseenNotes(db, todayIso()),
+		/** "November in review is ready", from the 1st until opened or dismissed. */
+		reviewNote: reviewNote(db, todayIso()),
 		today: todayIso(),
 		bank: (() => {
 			const s = connectionState(db);
@@ -73,6 +76,12 @@ export const actions: Actions = {
 	seenSubscriptions: async ({ request }) => {
 		const ids = (await request.formData()).getAll('note').map(String);
 		markSeen(getDb(), ids);
+	},
+
+	/** "Got it" on the month in review note. */
+	seenReview: async ({ request }) => {
+		const month = String((await request.formData()).get('month') ?? '');
+		if (/^\d{4}-\d{2}$/.test(month)) markReviewSeen(getDb(), month);
 	},
 
 	dismiss: () => {

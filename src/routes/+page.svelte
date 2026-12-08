@@ -73,6 +73,16 @@
 		</form>
 	</div>
 {/if}
+{#if data.reviewNote}
+	<div class="bank-note subs">
+		<span>{data.reviewNote.text}.</span>
+		<a href="/insights/review?month={data.reviewNote.month}">Open the review</a>
+		<form method="POST" action={act('seenReview')} use:enhance={keep}>
+			<input type="hidden" name="month" value={data.reviewNote.month} />
+			<button class="link" disabled={ui.busy}>Got it</button>
+		</form>
+	</div>
+{/if}
 {#if data.bank.toLink}
 	<p class="bank-note">
 		SimpleFIN found {data.bank.toLink === 1 ? 'an account' : `${data.bank.toLink} accounts`} to link.

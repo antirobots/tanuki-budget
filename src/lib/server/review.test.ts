@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import { monthBudget } from './budget/budget.ts';
 import { setEverydayGroups } from './pace.ts';
-import { lastFinished, monthReview } from './review.ts';
+import { lastFinished, markReviewSeen, monthReview, reviewNote } from './review.ts';
 
 let db: DB;
 const TODAY = '2026-12-08';
@@ -70,7 +70,14 @@ describe('November', () => {
 
 	it('lists categories that spent more than assigned, and whether they went below zero', () => {
 		expect(monthReview(db, '2026-11', TODAY)!.over).toEqual([
-			{ key: 'c:2', name: 'Groceries', amount: 6000, assigned: 20000, spent: 26000, belowZero: true },
+			{
+				key: 'c:2',
+				name: 'Groceries',
+				amount: 6000,
+				assigned: 20000,
+				spent: 26000,
+				belowZero: true
+			},
 			{ key: 'c:3', name: 'Dining', amount: 2000, assigned: 5000, spent: 7000, belowZero: false }
 		]);
 	});
@@ -115,4 +122,27 @@ describe('November', () => {
 
 it('has no changes to show for the first budget month', () => {
 	expect(monthReview(db, '2026-10', TODAY)!.changes).toEqual([]);
+});
+
+describe('the Inbox note', () => {
+	it('says the month just finished is ready, once', () => {
+		expect(reviewNote(db, '2026-12-01')).toEqual({
+			month: '2026-11',
+			text: 'November in review is ready'
+		});
+		markReviewSeen(db, '2026-11');
+		markReviewSeen(db, '2026-11');
+		expect(reviewNote(db, '2026-12-01')).toBeNull();
+	});
+
+	it('only for a month that can be reviewed, and not for older ones', () => {
+		expect(reviewNote(db, '2026-11-02')).toEqual({
+			month: '2026-10',
+			text: 'October in review is ready'
+		});
+		expect(reviewNote(db, '2026-10-15')).toBeNull(); // September is before the budget
+		markReviewSeen(db, '2026-10');
+		expect(reviewNote(db, '2026-11-02')).toBeNull();
+		expect(reviewNote(db, '2026-12-08')).not.toBeNull(); // October seen; November still new
+	});
 });

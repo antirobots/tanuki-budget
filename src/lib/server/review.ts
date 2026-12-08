@@ -120,3 +120,35 @@ export function monthReview(db: DB, month: Month, today: string): Review | null 
 			.reduce((s, c) => s + c.amount, 0)
 	};
 }
+
+const MONTH_NAMES = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December'
+];
+
+/** The Inbox note for the month just finished, until its review is opened or dismissed. */
+export function reviewNote(db: DB, today: string): { month: Month; text: string } | null {
+	const month = lastFinished(today);
+	const start = budgetStart(db);
+	if (!start || month < start) return null;
+	if (db.prepare('SELECT 1 FROM review_seen WHERE month = ?').get(month)) return null;
+	return { month, text: `${MONTH_NAMES[Number(month.slice(5)) - 1]} in review is ready` };
+}
+
+/** The month's review was opened, or its note dismissed. Not an undo step. */
+export function markReviewSeen(db: DB, month: Month, now = new Date()) {
+	db.prepare('INSERT OR IGNORE INTO review_seen (month, seen_at) VALUES (?, ?)').run(
+		month,
+		now.toISOString()
+	);
+}

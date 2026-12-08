@@ -1,7 +1,7 @@
 import { getDb } from '#lib/server/db/client.ts';
 import { addMonths, budgetStart } from '#lib/server/budget/budget.ts';
 import { pickOf, transactionsFor } from '#lib/server/insights.ts';
-import { lastFinished, monthReview } from '#lib/server/review.ts';
+import { lastFinished, markReviewSeen, monthReview } from '#lib/server/review.ts';
 import type { PageServerLoad } from './$types';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -20,6 +20,9 @@ export const load: PageServerLoad = async ({ url, parent }) => {
 	let month = asked && MONTH.test(asked) ? asked : last;
 	if (month > last) month = last;
 	if (month < first) month = first;
+
+	// Opening a review clears its Inbox note.
+	markReviewSeen(db, month);
 
 	const show = url.searchParams.get('show');
 	const pick = pickOf(show);
