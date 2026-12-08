@@ -17,6 +17,7 @@
 	const TABS = [
 		['spending', 'Spending'],
 		['pace', 'Pace'],
+		['review', 'Review'],
 		['trends', 'Trends'],
 		['income', 'Income vs expense'],
 		['age', 'Age of money'],
