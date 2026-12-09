@@ -12,6 +12,8 @@
 		payee: string;
 		match: string;
 		categoryId: number | null;
+		/** Tag names, comma separated. */
+		tags: string;
 	}
 	/** The rule being added or changed, if any. */
 	let draft: Draft | null = $state(null);
@@ -22,10 +24,16 @@
 	});
 
 	function edit(r: PayeeRule) {
-		draft = { id: r.id, payee: r.payee, match: r.match, categoryId: r.categoryId };
+		draft = {
+			id: r.id,
+			payee: r.payee,
+			match: r.match,
+			categoryId: r.categoryId,
+			tags: r.tags.map((t) => t.name).join(', ')
+		};
 	}
 	function add() {
-		draft = { id: null, payee: '', match: '', categoryId: null };
+		draft = { id: null, payee: '', match: '', categoryId: null, tags: '' };
 	}
 	const filledWords = (n: number) =>
 		n === 0
@@ -39,9 +47,9 @@
 <h1>Payee rules</h1>
 <p class="intro">
 	Tanuki learns each payee's usual category from you. A rule pins it: downloads from that payee
-	always get this category (and are ready to approve), whatever was learned. Bank text, if you add
-	it, is how Tanuki recognises the payee in a download (any part of it, any case). Transactions
-	you've already approved aren't changed.
+	always get this category (and are ready to approve), whatever was learned. A rule can also add
+	tags to them. Bank text, if you add it, is how Tanuki recognises the payee in a download (any part
+	of it, any case). Transactions you've already approved aren't changed.
 </p>
 
 {#if ui.problem}<p class="error" role="alert">{ui.problem}</p>{/if}
@@ -77,6 +85,19 @@
 			<span>Category</span>
 			<CategoryPicker groups={data.categories} bind:value={d.categoryId} name="category" />
 		</div>
+		<label
+			><span>Tags (optional, separated by commas)</span><input
+				name="tags"
+				bind:value={d.tags}
+				placeholder="e.g. side business"
+				autocomplete="off"
+			/></label
+		>
+		{#if data.allTags.length}
+			<p class="tag-hint muted">
+				Your tags: {data.allTags.map((t) => t.name).join(', ')}
+			</p>
+		{/if}
 		<label class="check"
 			><input type="checkbox" name="inbox" value="1" checked /> Also fill in ones waiting in the Inbox</label
 		>
@@ -110,7 +131,12 @@
 						<button type="button" class="row" onclick={() => edit(r)} title="Change">
 							<span class="payee">{r.payee}</span>
 							<span class="match muted">{r.match ? `bank text “${r.match}”` : 'by name'}</span>
-							<span class="category">{r.categoryName ?? 'name only'}</span>
+							<span class="category"
+								>{r.categoryName ??
+									(r.tags.length ? 'tags only' : 'name only')}{#each r.tags as t (t.id)}<span
+										class="chip">#{t.name}</span
+									>{/each}</span
+							>
 						</button>
 					{/if}
 				</li>
@@ -277,5 +303,17 @@
 			grid-column: 2;
 			align-self: center;
 		}
+	}
+	.chip {
+		font-size: 0.75rem;
+		color: var(--accent);
+		background: var(--surface-2);
+		border-radius: 999px;
+		padding: 0 8px;
+		margin-left: 6px;
+	}
+	.tag-hint {
+		font-size: 0.8rem;
+		margin: -4px 0 0;
 	}
 </style>

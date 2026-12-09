@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import { pageOf, parseQuery, search } from './search.ts';
+import { addTag } from './tags.ts';
 
 let db: DB;
 let nextId = 1;
@@ -101,5 +102,24 @@ describe('search', () => {
 		expect(pageOf(db, 1, 2)).toEqual({ accountId: 1, page: 2 });
 		expect(pageOf(db, 4, 2)).toEqual({ accountId: 2, page: 1 });
 		expect(pageOf(db, 99, 2)).toBeNull();
+	});
+});
+
+describe('search by tag', () => {
+	beforeEach(() => {
+		addTag(db, [2, 3], 'Side business');
+		addTag(db, [1], 'Trip');
+	});
+
+	it('finds a #tag exactly, writing spaces as dashes or leaving them out', () => {
+		expect(parseQuery('#Side-business')).toEqual([{ tag: 'side-business' }]);
+		expect(found('#side-business')).toEqual(['Employer', 'Cinema']);
+		expect(found('#sidebusiness')).toEqual(['Employer', 'Cinema']);
+		expect(found('#side')).toEqual([]);
+		expect(found('#trip corner')).toEqual(['Corner Market']);
+	});
+
+	it('finds tag names as words too', () => {
+		expect(found('trip')).toEqual(['Corner Market']);
 	});
 });

@@ -846,6 +846,13 @@ trip, a renovation) and **ongoing** ones (a side business such as an online shop
   removes it from its transactions, not the transactions.
 - Every tagging change is an undo step.
 
+**Built 2026-12-08:** `src/lib/server/tags.ts` (tables `tags`, `transaction_tags`,
+`payee_rule_tags`), chips and a tag box in a transaction's details, "Tag several…" on account
+pages and tick boxes in Search (`TagBar.svelte`), tags on payee rules (Settings → Payee
+rules), `#tag` in Search (spaces written as dashes: `#side-business`), the Tags tab in
+Insights, and "Tags this month" in Month in review. Builder's calls: no tag colour; a rule
+saved from a transaction's details keeps the rule's tags.
+
 **How (builder's calls for all three):** worked out on the server from the transactions,
 like the rest of Insights (`insights.ts` style); nothing pre-computed or stored except the
 settings, the seen-notes and the tags themselves. New tables: tags and transaction–tag

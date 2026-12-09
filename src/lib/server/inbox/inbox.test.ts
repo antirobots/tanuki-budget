@@ -1002,6 +1002,60 @@ describe('payee rules', () => {
 		).toBe(CAT.fun);
 	});
 
+	it('can add tags: downloads arrive tagged, waiting ones get them, past ones keep them', () => {
+		const id = saveRule(db, {
+			payee: 'Amazon',
+			match: 'AMZN',
+			categoryId: null,
+			tags: ['Shop', 'Reno']
+		});
+		expect(
+			listRules(db)
+				.find((r) => r.id === id)!
+				.tags.map((t) => t.name)
+		).toEqual(['Reno', 'Shop']);
+		upload([ofx('111', [['2026-03-02', '-25.00', 'AMZN Mktp CA*XYZ123', 'a']])], {
+			'111': ACCT.chequing
+		});
+		const tagNames = (payee: string) =>
+			db
+				.prepare(
+					`SELECT g.name FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id
+					 JOIN transactions t ON t.id = tt.transaction_id WHERE t.payee = ? ORDER BY g.name`
+				)
+				.pluck()
+				.all(payee);
+		expect(tagNames('Amazon')).toEqual(['Reno', 'Shop']);
+
+		// A rule made later tags what's waiting when it fills them in.
+		upload([ofx('111', [['2026-03-04', '-40.00', 'NEW BOOKSHOP 22', 'b']])], {
+			'111': ACCT.chequing
+		});
+		const book = saveRule(db, {
+			payee: 'Bookshop',
+			match: 'new bookshop',
+			categoryId: CAT.fun,
+			tags: ['Reno']
+		});
+		applyToInbox(db, book);
+		expect(tagNames('Bookshop')).toEqual(['Reno']);
+
+		// Changing the rule's tags replaces them; deleting it leaves past tags alone.
+		saveRule(db, { id, payee: 'Amazon', match: 'AMZN', categoryId: null, tags: ['Shop'] });
+		expect(
+			listRules(db)
+				.find((r) => r.id === id)!
+				.tags.map((t) => t.name)
+		).toEqual(['Shop']);
+		deleteRule(db, id);
+		expect(tagNames('Amazon')).toEqual(['Reno', 'Shop']);
+	});
+
+	it('a rule needs a category, bank text or a tag', () => {
+		expect(() => saveRule(db, { payee: 'X', categoryId: null })).toThrow(RuleProblem);
+		expect(saveRule(db, { payee: 'X', categoryId: null, tags: ['Trip'] })).toBeGreaterThan(0);
+	});
+
 	it('takes your share on a shared card', () => {
 		saveRule(db, { payee: 'Bookshop', match: 'bookshop', categoryId: CAT.fun });
 		upload([ofx('222', [['2026-03-02', '-40.00', 'BOOKSHOP', 'c']], undefined, true)], {

@@ -1,11 +1,29 @@
 <script lang="ts">
 	import { formatMoney } from '#lib/money.ts';
 	import { shortDate } from '#lib/format.ts';
+	import TagBar from '#lib/components/TagBar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const f = $derived(data.found);
 	const asked = $derived(!!(data.q.trim() || data.from || data.to));
+
+	/** Ticked results, to tag many at once. */
+	let selected: number[] = $state([]);
+	const toggle = (id: number, on: boolean) =>
+		(selected = on ? [...selected, id] : selected.filter((x) => x !== id));
+	const tagsOnSelected = $derived.by(() => {
+		const seen = new Map<number, { id: number; name: string }>();
+		for (const r of f.rows) if (selected.includes(r.id)) for (const t of r.tags) seen.set(t.id, t);
+		return [...seen.values()].sort((x, y) => x.name.localeCompare(y.name));
+	});
+	// A new search starts with nothing ticked.
+	$effect(() => {
+		void data.q;
+		void data.from;
+		void data.to;
+		selected = [];
+	});
 </script>
 
 <svelte:head><title>Search · Tanuki</title></svelte:head>
@@ -14,11 +32,11 @@
 
 <form method="GET" class="filters" data-sveltekit-keepfocus>
 	<label class="words"
-		><span>Payee, memo, category or amount</span><input
+		><span>Payee, memo, category, tag or amount</span><input
 			name="q"
 			value={data.q}
 			type="search"
-			placeholder="e.g. costco, 42.10, >500"
+			placeholder="e.g. costco, 42.10, >500, #trip"
 			autocomplete="off"
 		/></label
 	>
@@ -28,7 +46,8 @@
 </form>
 <p class="hint muted">
 	Every word must match. A number finds that amount (spent or received); <code>&gt;500</code> and
-	<code>&lt;20</code> find amounts over or under. Closed accounts are included.
+	<code>&lt;20</code> find amounts over or under. <code>#trip</code> finds a tag (write spaces as
+	dashes: <code>#side-business</code>). Closed accounts are included.
 </p>
 
 {#if asked}
@@ -44,9 +63,26 @@
 				>{/if}
 		</p>
 		{#if f.rows.length}
+			{#if selected.length}
+				<TagBar
+					{selected}
+					allTags={data.allTags}
+					onThem={tagsOnSelected}
+					onclear={() => (selected = [])}
+				/>
+			{:else}
+				<p class="muted tick-hint">Tick results to tag them.</p>
+			{/if}
 			<ul>
 				{#each f.rows as r (r.id)}
 					<li>
+						<input
+							type="checkbox"
+							class="pick"
+							checked={selected.includes(r.id)}
+							aria-label="Tick {r.payee || 'this transaction'}"
+							onchange={(e) => toggle(r.id, e.currentTarget.checked)}
+						/>
 						<a href="/accounts/{r.accountId}?show={r.id}">
 							<span class="date muted">{shortDate(r.date, data.today)}</span>
 							<span class="who">
@@ -56,6 +92,7 @@
 										: r.payee}</span
 								>
 								{#if r.memo}<span class="memo muted">{r.memo}</span>{/if}
+								{#each r.tags as t (t.id)}<span class="chip">#{t.name}</span>{/each}
 							</span>
 							<span class="cat">{r.lineCount > 1 ? 'Split' : (r.categoryName ?? '')}</span>
 							<span class="acct muted">{r.accountName}</span>
@@ -217,5 +254,30 @@
 			grid-column: 2;
 			text-align: right;
 		}
+	}
+	li:has(.pick) {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	li:has(.pick) > a {
+		flex: 1;
+		min-width: 0;
+	}
+	.pick {
+		flex: none;
+		margin-left: 8px;
+	}
+	.chip {
+		font-size: 0.75rem;
+		color: var(--accent);
+		background: var(--surface-2);
+		border-radius: 999px;
+		padding: 0 8px;
+		margin-left: 6px;
+	}
+	.tick-hint {
+		font-size: 0.85rem;
+		margin: 0 0 6px;
 	}
 </style>

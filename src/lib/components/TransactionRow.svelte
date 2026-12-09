@@ -16,6 +16,7 @@
 	import { formatMoney, parseMoney } from '#lib/money.ts';
 	import { shortDate } from '#lib/format.ts';
 	import type { InboxRow } from '#lib/server/inbox/queries.ts';
+	import type { Tag } from '#lib/server/tags.ts';
 
 	interface Props {
 		r: InboxRow;
@@ -33,6 +34,12 @@
 		onrepeat?: (r: InboxRow) => void;
 		/** Point this one out (opened from search). */
 		found?: boolean;
+		/** Every tag, offered when adding one. */
+		allTags?: Tag[];
+		/** Ticking rows to tag many at once (account pages): this row's tick box. */
+		selectable?: boolean;
+		selected?: boolean;
+		onselect?: (id: number, on: boolean) => void;
 	}
 	let {
 		r,
@@ -44,7 +51,11 @@
 		showAccount = false,
 		balance = null,
 		onrepeat,
-		found = false
+		found = false,
+		allTags = [],
+		selectable = false,
+		selected = false,
+		onselect
 	}: Props = $props();
 
 	let formEl: HTMLFormElement | undefined = $state();
@@ -85,7 +96,19 @@
 	const canRepeat = $derived(!!onrepeat && r.kind === 'regular');
 	/** "Always use…": a payee rule for spending or income in the budget. */
 	const canRule = $derived(r.kind === 'regular' && r.onBudget && !!r.payee);
-	const hasMore = $derived(!!bankSays || !!r.memo || !!r.shared || canRepeat || canRule);
+	/** Tags go on anything but starting balances and balance adjustments. */
+	const canTag = $derived(!KIND_LABEL[r.kind]);
+	const hasMore = $derived(!!bankSays || !!r.memo || !!r.shared || canRepeat || canRule || canTag);
+
+	/** The tag being typed in the details. */
+	let tagDraft = $state('');
+	const tagChoices = $derived(allTags.filter((t) => !r.tags.some((x) => x.id === t.id)));
+	/** Enter in the tag box adds the tag (not approve the row). */
+	function tagKey(e: KeyboardEvent) {
+		if (e.key !== 'Enter') return;
+		e.preventDefault();
+		if (tagDraft.trim()) formEl?.querySelector<HTMLButtonElement>('button.add-tag')?.click();
+	}
 
 	/** The payee rule being made from this row, if open. */
 	let rule: { payee: string; match: string; categoryId: number | null } | null = $state(null);
@@ -143,6 +166,7 @@
 			if (action.has('/lines')) splitting = null;
 			if (action.has('/transfer')) transferring = null;
 			if (action.has('/save')) rule = null;
+			if (action.has('/tagAdd')) tagDraft = '';
 		};
 	};
 
@@ -228,7 +252,15 @@
 >
 	<input type="hidden" name="id" value={r.id} />
 	<button class="edit" formaction={act('edit')} hidden aria-hidden="true" tabindex="-1"></button>
-	<span class="date muted">{shortDate(r.date, today)}</span>
+	<span class="date muted"
+		>{#if selectable}<input
+				type="checkbox"
+				class="pick"
+				checked={selected}
+				aria-label="Tick {r.payee || 'this transaction'}"
+				onchange={(e) => onselect?.(r.id, e.currentTarget.checked)}
+			/>{/if}{shortDate(r.date, today)}</span
+	>
 	<div class="who">
 		<div class="line">
 			{#if r.kind === 'regular'}
@@ -252,6 +284,14 @@
 					onclick={() => (showMore = !showMore)}>{shareTag}</button
 				>
 			{/if}
+			{#each r.tags as t (t.id)}
+				<button
+					type="button"
+					class="tag label"
+					title="Tag: {t.name}"
+					onclick={() => (showMore = true)}>#{t.name}</button
+				>
+			{/each}
 			{#if hasMore}
 				<button
 					type="button"
@@ -356,6 +396,42 @@
 		<div class="details">
 			{#if bankSays}<div><span class="muted">Bank says</span> “{bankSays}”</div>{/if}
 			{#if r.memo}<div><span class="muted">Memo</span> {r.memo}</div>{/if}
+			{#if canTag}
+				<div class="tags">
+					<span class="muted">Tags</span>
+					{#each r.tags as t (t.id)}
+						<span class="tag label"
+							>#{t.name}<button
+								class="untag"
+								formaction={act('tagRemove')}
+								name="tagId"
+								value={t.id}
+								disabled={busy}
+								aria-label="Remove tag {t.name}"
+								title="Remove">×</button
+							></span
+						>
+					{/each}
+					<input
+						class="tag-input"
+						name="tag"
+						bind:value={tagDraft}
+						list="tags-{r.id}"
+						placeholder={r.tags.length ? 'Another tag' : 'Add a tag, e.g. trip'}
+						aria-label="Add a tag"
+						maxlength="40"
+						onkeydown={tagKey}
+					/>
+					<datalist id="tags-{r.id}">
+						{#each tagChoices as t (t.id)}<option value={t.name}></option>{/each}
+					</datalist>
+					<button
+						class="small add-tag"
+						formaction={act('tagAdd')}
+						disabled={busy || !tagDraft.trim()}>Add tag</button
+					>
+				</div>
+			{/if}
 			{#if canRepeat || (canRule && !rule)}
 				<div class="links">
 					{#if canRepeat}
@@ -633,6 +709,40 @@
 		border: none;
 		border-radius: 999px;
 		padding: 0 8px;
+	}
+	.pick {
+		margin: 0 6px 0 0;
+		vertical-align: middle;
+	}
+	.tag.label {
+		color: var(--accent);
+		background: var(--accent-soft, var(--surface-2));
+		cursor: pointer;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.tags .tag.label {
+		cursor: default;
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+	}
+	.untag {
+		border: none;
+		background: none;
+		color: inherit;
+		padding: 0 0 0 2px;
+		cursor: pointer;
+		font-size: 0.9rem;
+		line-height: 1;
+	}
+	.tag-input {
+		width: 12rem;
+		font-size: 0.85rem;
 	}
 	.tag.shared {
 		color: var(--shared);

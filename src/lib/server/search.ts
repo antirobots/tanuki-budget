@@ -13,6 +13,8 @@ import { transactionRows, type InboxRow } from './inbox/queries.ts';
 /** One thing typed: a word, or an amount (`42.10`, `>500`). */
 export type Term =
 	| { word: string }
+	/** `#trip`: transactions with that tag (spaces in its name written as dashes or left out). */
+	| { tag: string }
 	| {
 			op: '=' | '>' | '<' | '>=' | '<=';
 			/** Compared with the size of the amount, either sign. */
@@ -34,6 +36,10 @@ const AMOUNT = /^(>=|<=|>|<)?(\$)?(\d{1,3}(?:,\d{3})+|\d+)?(?:\.(\d{1,2}))?$/;
 export function parseQuery(text: string): Term[] {
 	const terms: Term[] = [];
 	for (const token of text.trim().toLowerCase().split(/\s+/).filter(Boolean)) {
+		if (token.startsWith('#') && token.length > 1) {
+			terms.push({ tag: token.slice(1) });
+			continue;
+		}
 		const m = AMOUNT.exec(token);
 		if (m && (m[3] || m[4])) {
 			const whole = Number((m[3] ?? '0').replace(/,/g, ''));
@@ -45,10 +51,15 @@ export function parseQuery(text: string): Term[] {
 	return terms;
 }
 
-/** Payee, bank text, memo and category names, in lower case, for `t`. */
+/** Payee, bank text, memo, category and tag names, in lower case, for `t`. */
 const TEXT = `(LOWER(t.payee) || ' ' || LOWER(COALESCE(t.bank_payee, '')) || ' ' || LOWER(t.memo) || ' ' ||
 	COALESCE((SELECT GROUP_CONCAT(LOWER(c.name), ' ') FROM transaction_lines l
-	          JOIN categories c ON c.id = l.category_id WHERE l.transaction_id = t.id), ''))`;
+	          JOIN categories c ON c.id = l.category_id WHERE l.transaction_id = t.id), '') || ' ' ||
+	COALESCE((SELECT GROUP_CONCAT(LOWER(g.name), ' ') FROM transaction_tags tt
+	          JOIN tags g ON g.id = tt.tag_id WHERE tt.transaction_id = t.id), ''))`;
+
+/** A tag name squashed for `#tag`: lower case, without spaces or dashes. */
+const SQUASHED_TAG = `REPLACE(REPLACE(LOWER(g.name), ' ', ''), '-', '')`;
 
 export interface Range {
 	from?: string;
@@ -59,7 +70,11 @@ function where(terms: Term[], range: Range) {
 	const parts: string[] = [];
 	const params: unknown[] = [];
 	for (const t of terms) {
-		if ('word' in t) {
+		if ('tag' in t) {
+			parts.push(`EXISTS (SELECT 1 FROM transaction_tags tt JOIN tags g ON g.id = tt.tag_id
+			            WHERE tt.transaction_id = t.id AND ${SQUASHED_TAG} = ?)`);
+			params.push(t.tag.replace(/[\s-]/g, ''));
+		} else if ('word' in t) {
 			parts.push(`INSTR(${TEXT}, ?) > 0`);
 			params.push(t.word);
 		} else if (t.orText) {

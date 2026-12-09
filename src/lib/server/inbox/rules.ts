@@ -5,6 +5,7 @@
  * fill in the ones already waiting in the Inbox. Approved transactions aren't changed.
  */
 import type { DB } from '../db/index.ts';
+import { tagNamed, TagProblem, type Tag } from '../tags.ts';
 
 export interface PayeeRule {
 	id: number;
@@ -13,6 +14,8 @@ export interface PayeeRule {
 	match: string;
 	categoryId: number | null;
 	categoryName: string | null;
+	/** Tags put on the downloads it matches. */
+	tags: Tag[];
 }
 
 export class RuleProblem extends Error {}
@@ -20,13 +23,31 @@ export class RuleProblem extends Error {}
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 export function listRules(db: DB): PayeeRule[] {
-	return db
+	const tags = new Map<number, Tag[]>();
+	for (const t of db
 		.prepare(
-			`SELECT r.id, r.payee, r.match, r.category_id AS categoryId, c.name AS categoryName
-			 FROM payee_rules r LEFT JOIN categories c ON c.id = r.category_id
-			 ORDER BY r.payee COLLATE NOCASE`
+			`SELECT rt.rule_id AS rule, g.id, g.name FROM payee_rule_tags rt
+			 JOIN tags g ON g.id = rt.tag_id ORDER BY g.name COLLATE NOCASE`
 		)
-		.all() as PayeeRule[];
+		.all() as { rule: number; id: number; name: string }[])
+		tags.set(t.rule, [...(tags.get(t.rule) ?? []), { id: t.id, name: t.name }]);
+	return (
+		db
+			.prepare(
+				`SELECT r.id, r.payee, r.match, r.category_id AS categoryId, c.name AS categoryName
+				 FROM payee_rules r LEFT JOIN categories c ON c.id = r.category_id
+				 ORDER BY r.payee COLLATE NOCASE`
+			)
+			.all() as Omit<PayeeRule, 'tags'>[]
+	).map((r) => ({ ...r, tags: tags.get(r.id) ?? [] }));
+}
+
+/** Put a rule's tags on a transaction. */
+export function tagFromRule(db: DB, ruleId: number, txnId: number) {
+	db.prepare(
+		`INSERT OR IGNORE INTO transaction_tags (transaction_id, tag_id)
+		 SELECT ?, tag_id FROM payee_rule_tags WHERE rule_id = ?`
+	).run(txnId, ruleId);
 }
 
 /**
@@ -52,14 +73,53 @@ export function ruleFor(db: DB, bankText: string | null, payee: string | null): 
 /** Add a rule, or change one (a payee has one rule). Returns its id. */
 export function saveRule(
 	db: DB,
-	rule: { id?: number; payee: string; match?: string; categoryId: number | null }
+	rule: {
+		id?: number;
+		payee: string;
+		match?: string;
+		categoryId: number | null;
+		/** Tag names; left out, the rule's tags stay as they are. */
+		tags?: string[];
+	}
+): number {
+	return db.transaction(() => {
+		const id = saveRuleOnly(db, rule);
+		if (rule.tags) {
+			db.prepare('DELETE FROM payee_rule_tags WHERE rule_id = ?').run(id);
+			const put = db.prepare(
+				'INSERT OR IGNORE INTO payee_rule_tags (rule_id, tag_id) VALUES (?, ?)'
+			);
+			for (const name of rule.tags)
+				if (name.trim()) {
+					try {
+						put.run(id, tagNamed(db, name));
+					} catch (e) {
+						// Shown on the rules page like the rule's other problems.
+						if (e instanceof TagProblem) throw new RuleProblem(e.message);
+						throw e;
+					}
+				}
+		}
+		return id;
+	})();
+}
+
+function saveRuleOnly(
+	db: DB,
+	rule: {
+		id?: number;
+		payee: string;
+		match?: string;
+		categoryId: number | null;
+		tags?: string[];
+	}
 ): number {
 	const payee = rule.payee.trim();
 	const match = (rule.match ?? '').trim();
 	if (!payee) throw new RuleProblem('Enter the payee.');
 	if (match && match.length < 3) throw new RuleProblem('Use at least 3 letters of the bank text.');
-	if (rule.categoryId === null && !match)
-		throw new RuleProblem('Choose a category, or the bank text that means this payee.');
+	if (rule.categoryId === null && !match && !rule.tags?.some((t) => t.replace(/#/g, '').trim()))
+		throw new RuleProblem('Choose a category, a tag, or the bank text that means this payee.');
 	if (rule.categoryId !== null) {
 		const kind = db
 			.prepare('SELECT kind FROM categories WHERE id = ?')
@@ -142,6 +202,7 @@ export function applyToInbox(db: DB, ruleId: number): number {
 				addLine.run(t.id, rule.categoryId, t.amount - t.partner_share);
 			}
 			if (rule.categoryId !== null || !t.on_budget) ready.run(t.id);
+			tagFromRule(db, rule.id, t.id);
 		}
 	})();
 	return rows.length;

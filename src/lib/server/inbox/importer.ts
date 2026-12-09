@@ -25,6 +25,7 @@ import type { DB } from '../db/index.ts';
 import { balanceAgrees, parseBankFile, type ParsedBankFile } from '../import/bank/index.ts';
 import { recordBankBalance } from '../bankbalance.ts';
 import { PayeeSuggester, sameDescription } from './payees.ts';
+import { ruleFor, tagFromRule } from './rules.ts';
 
 const MATCH_DAYS = 3;
 const DUPLICATE_DAYS = 10;
@@ -417,6 +418,9 @@ export function importParsed(db: DB, file: ParsedBankFile, accountId: number): I
 		);
 		if (kind === 'regular' && account.on_budget)
 			insertLine.run(id, s.categoryId, row.amount - partnerShare);
+		// A payee rule can also tag what it matches (found as the suggester found it).
+		const rule = ruleFor(db, row.payee, null) ?? ruleFor(db, null, s.payee);
+		if (rule?.tags.length) tagFromRule(db, rule.id, id);
 		thisFile.add(id);
 		result.added++;
 	}

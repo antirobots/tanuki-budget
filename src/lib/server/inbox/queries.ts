@@ -1,5 +1,6 @@
 /** Read models for the inbox screen. */
 import type { Cents } from '../../money.ts';
+import { tagsOf, type Tag } from '../tags.ts';
 import type { DB } from '../db/index.ts';
 import { MISSING_CATEGORY, readyIds } from './actions.ts';
 
@@ -34,6 +35,7 @@ export interface InboxRow {
 	approved: boolean;
 	/** The account's balance after it (only when asked for, on account pages). */
 	runningBalance: Cents | null;
+	tags: Tag[];
 }
 
 /**
@@ -82,7 +84,7 @@ export function transactionRows(
 		 FROM transaction_lines l LEFT JOIN categories c ON c.id = l.category_id
 		 WHERE l.transaction_id = ? ORDER BY l.id`
 	);
-	return (
+	const rows = (
 		db
 			.prepare(
 				`SELECT t.*, a.name AS account_name, a.on_budget, a.role, a.partner_share_pct,
@@ -144,9 +146,16 @@ export function transactionRows(
 						}
 					: null,
 			approved: r.approved === 1,
-			runningBalance: (r.running as number | null) ?? null
+			runningBalance: (r.running as number | null) ?? null,
+			tags: [] as Tag[]
 		};
 	});
+	const tags = tagsOf(
+		db,
+		rows.map((r) => r.id)
+	);
+	for (const r of rows) r.tags = tags.get(r.id) ?? [];
+	return rows;
 }
 
 export function inboxCount(db: DB): number {
