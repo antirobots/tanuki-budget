@@ -931,6 +931,22 @@ Part of getting ready to make the repo public. Decided with the owner, one quest
   every contents link has its section and that the links from the sign-in and setup pages
   point at real sections.
 
+## README, licence and screenshots (decided and built 2026-12-11)
+
+Part of getting ready to make the repo public. Decided with the owner:
+
+- **Licence: MIT**, copyright "antirobots" (the GitHub name), in `LICENSE`.
+- **README tone: honest and plain.** It says Tanuki was built first for one household and
+  written with Claude, and has a "What doesn't work yet" list (dollars only; CSV only for RBC,
+  CIBC and Wealthsimple; one budget and one login; partner splits can't be set up in the app;
+  YNAB import is a script). Keep that list true as features land.
+- **Screenshots** in `docs/images/` come from a made-up household ("Alex": a chequing and
+  savings account, a Visa, a retirement fund, a home loan, six months of invented spending),
+  never real data. Retake them after a visible design change.
+- **Quick start is Docker only**, with `ORIGIN` called out because forgetting it gives the 403.
+- Security reports go through GitHub's private vulnerability reporting (the owner must turn
+  it on in the repository's settings).
+
 ## Deferred to build time
 
 Decided when each piece is built, with the screen in front of the owner:
