@@ -38,8 +38,8 @@
 		{#if form?.problem}<p class="error" role="alert">{form.problem}</p>{/if}
 		<button class="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
 		<p class="hint">
-			Forgot your password? The owner can reset it for you. If you're the owner, the way back in is
-			in Tanuki's notes for whoever runs the server.
+			Forgot your password? The owner can reset it for you. If you're the owner, the steps are in
+			<a href="/help#login">Help</a>.
 		</p>
 	</form>
 </AuthCard>

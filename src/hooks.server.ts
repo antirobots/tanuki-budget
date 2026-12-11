@@ -61,8 +61,8 @@ export const init: ServerInit = () => {
 	setTimeout(dueWork, 30_000);
 };
 
-/** Pages open without signing in. */
-const OPEN = ['/signin', '/setup', '/reset'];
+/** Pages open without signing in (/help holds instructions only, no budget data). */
+const OPEN = ['/signin', '/setup', '/reset', '/help'];
 /** A page and its data requests (/signin/__data.json). */
 const under = (path: string, page: string) => path === page || path.startsWith(page + '/');
 const isOpen = (path: string) => OPEN.some((p) => under(path, p));
@@ -101,7 +101,8 @@ const respond: Handle = async ({ event, resolve: resolvePage }) => {
 	const path = event.url.pathname;
 
 	if (needsSetup(sdb)) {
-		if (!under(path, '/setup')) redirect(303, '/setup');
+		// Help stays readable before setup: that is when someone may need it.
+		if (!under(path, '/setup') && !under(path, '/help')) redirect(303, '/setup');
 	} else if (under(path, '/setup')) {
 		redirect(303, '/');
 	}

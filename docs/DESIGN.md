@@ -910,6 +910,27 @@ talks about imported history. Decided with the owner, one question at a time:
   left untouched, and the checklist ticking; then a walk-through on a fresh copy of the app,
   checked in a browser.
 
+## Help page (decided and built 2026-12-11)
+
+Part of getting ready to make the repo public. Decided with the owner, one question at a time:
+
+- **One page, `/help`**, with a contents list that jumps to each section (plain page markup
+  in `src/routes/help/+page.svelte`; no new library, same look as the app, fine on a phone).
+- **Open without signing in**, and also before setup, so someone who forgot a password or
+  hit the ORIGIN problem can still read it. It holds instructions only, no budget data.
+  Linked from the sidebar footer (a "?" icon), the sign-in page ("the steps are in Help")
+  and the setup page.
+- **Topics (first version):** Using Tanuki: getting started, accounts, how the budget works,
+  credit cards, the Inbox and bank files, adding by hand, undo. Running it: backups (and
+  restoring one), your login (and a forgotten password), the address setting (ORIGIN),
+  updating, SimpleFIN.
+- **Left out for now:** tags, payee rules, search, scheduled transactions, reconciling,
+  Insights, loans' details, partners and shared pots, screenshots (they come with the README).
+- **Kept true:** every statement was checked against the code and the labels in the app when
+  written; when a feature the page describes changes, change the page. A test checks that
+  every contents link has its section and that the links from the sign-in and setup pages
+  point at real sections.
+
 ## Deferred to build time
 
 Decided when each piece is built, with the screen in front of the owner:

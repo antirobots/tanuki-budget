@@ -54,7 +54,8 @@
 			/></label
 		>
 		<p class="hint">
-			At least {data.minPassword} characters. A few words together is easy to remember.
+			Trouble getting started? See <a href="/help#address">Help</a>. At least {data.minPassword} characters.
+			A few words together is easy to remember.
 		</p>
 		{#if form?.problem}<p class="error" role="alert">{form.problem}</p>{/if}
 		<button class="primary" disabled={busy}>{busy ? 'Setting up…' : 'Set up and sign in'}</button>
