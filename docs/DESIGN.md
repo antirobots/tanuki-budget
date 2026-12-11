@@ -653,6 +653,27 @@ tab is opened.
 "Show again" makes it a subscription. No notes for bills. **"I cancelled it"** is on every
 subscription, not only stopped ones (one can be cancelled before its charge is late).
 
+## Subscriptions by hand (decided 2026-12-11)
+
+For a subscription the finder can't see (only one or two charges so far, or irregular), or
+one it got wrong. Choices:
+
+- **Flag a transaction.** In a charge's details (Inbox and account pages) an ordinary
+  charge offers **Mark as subscription**, with how often it repeats (every week, 2 weeks,
+  month, 3 months, year; monthly to start). Nothing is flagged until you do it (opt-in).
+- **What a flag means: that payee at that amount.** Charges from the payee within about
+  35% of the flagged amount belong to it (so a price rise stays in), other purchases from
+  the same shop don't. One flag per payee; flagging again changes it.
+- **On the Subscriptions tab** it's listed like any other (yearly cost, next charge, the
+  30-day strip, Schedule it, "I cancelled it"), with a small **Added by you** label. If the
+  finder finds the same payee too, it's one entry and your frequency wins.
+- **Both ways on the row:** a flagged charge shows "Subscription ✓" and **Unmark**; one the
+  finder found shows "Subscription ✓" and **Not a subscription** (the existing hide choice).
+  Unmark on a flagged one the finder also finds hides it, so Unmark always makes it go away;
+  "Show again" on the tab brings it back. The tab's menu has Unmark for flagged ones.
+- Each action is one undo step ("Mark as subscription", "Unmark subscription").
+  Stored in `subscription_flags` (migration 027).
+
 ## SimpleFIN sync (decided 2026-12-07)
 
 A household can link a **SimpleFIN Bridge** connection (its own subscription) so its banks'

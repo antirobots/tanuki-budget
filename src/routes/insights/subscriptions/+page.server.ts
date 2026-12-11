@@ -9,6 +9,7 @@ import {
 	scheduleFound,
 	setCancelled,
 	setHidden,
+	unflagKey,
 	SubscriptionProblem
 } from '#lib/server/subscriptions.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -50,6 +51,7 @@ export const actions: Actions = {
 	schedule: act((key) => {
 		scheduleFound(getDb(), key, todayIso());
 	}),
+	unmark: act((key) => unflagKey(getDb(), key, todayIso())),
 	hide: act((key) => setHidden(getDb(), key, true)),
 	show: act((key) => setHidden(getDb(), key, false)),
 	cancelled: act((key, form) => setCancelled(getDb(), key, String(form.get('last') ?? ''))),

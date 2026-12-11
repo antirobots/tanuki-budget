@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDb, type DB } from './db/index.ts';
 import {
 	findSubscriptions,
+	flagSubscription,
+	subscriptionStates,
+	unflagSubscription,
 	markSeen,
 	notesFor,
 	setCancelled,
@@ -11,6 +14,8 @@ import {
 	unseenNotes
 } from './subscriptions.ts';
 import { saveSchedule } from './scheduled.ts';
+import { recordStep, undo } from './undo.ts';
+import { transactionRows } from './inbox/queries.ts';
 
 let db: DB;
 const TODAY = '2026-06-10';
@@ -208,5 +213,100 @@ describe('your choices', () => {
 		).toEqual([]);
 		setGroup(db, find('Barber')!.key, 'bill');
 		expect(find('Barber')).toMatchObject({ group: 'bill', hidden: true });
+	});
+});
+
+describe('subscriptions marked by hand', () => {
+	const idOf = (payee: string, date: string) =>
+		db
+			.prepare('SELECT id FROM transactions WHERE payee = ? AND date = ?')
+			.pluck()
+			.get(payee, date) as number;
+
+	it('lists a payee the finder cannot see, repeating as chosen, marked as added by you', () => {
+		charge('Gym Pass', ['2026-05-20'], 30);
+		expect(find('Gym Pass')).toBeUndefined();
+		flagSubscription(db, idOf('Gym Pass', '2026-05-20'), '3:month');
+		expect(find('Gym Pass')).toMatchObject({
+			manual: true,
+			group: 'subscription',
+			intervalLabel: 'Every 3 months',
+			latest: 3000,
+			perYear: 12000,
+			nextDate: '2026-08-20',
+			status: 'active',
+			count: 1
+		});
+	});
+
+	it('counts only charges near the flagged amount, so other purchases stay out', () => {
+		charge('Bigshop', ['2026-04-02'], 9.99);
+		charge('Bigshop', ['2026-05-02'], 9.99);
+		charge('Bigshop', ['2026-05-14'], 140);
+		flagSubscription(db, idOf('Bigshop', '2026-05-02'), '1:month');
+		expect(find('Bigshop')).toMatchObject({ count: 2, latest: 999, perYear: 11988 });
+	});
+
+	it('uses your frequency over the finder when both see the payee', () => {
+		charge('Streamy', monthly(1, 6), 12.5);
+		flagSubscription(db, idOf('Streamy', '2026-06-05'), '1:year');
+		expect(find('Streamy')).toMatchObject({ manual: true, intervalLabel: 'Every year' });
+	});
+
+	it('shows a hidden one again, and flagging again changes the choice', () => {
+		charge('Streamy', monthly(1, 6), 12.5);
+		setHidden(db, 'streamy', true);
+		flagSubscription(db, idOf('Streamy', '2026-06-05'), '1:month');
+		expect(find('Streamy')).toMatchObject({ hidden: false, intervalLabel: 'Every month' });
+		flagSubscription(db, idOf('Streamy', '2026-06-05'), '2:week');
+		expect(find('Streamy')?.intervalLabel).toBe('Every 2 weeks');
+	});
+
+	it('refuses a transfer, income or a charge with no payee', () => {
+		db.prepare(
+			`INSERT INTO transactions (account_id, date, payee, amount, cleared, kind, source, approved)
+			 VALUES (1, '2026-05-01', 'Employer', 100000, 'cleared', 'regular', 'file', 1)`
+		).run();
+		const id = db.prepare('SELECT MAX(id) FROM transactions').pluck().get() as number;
+		expect(() => flagSubscription(db, id, '1:month')).toThrow();
+		charge('Gym Pass', ['2026-05-20'], 30);
+		expect(() => flagSubscription(db, idOf('Gym Pass', '2026-05-20'), '5:day')).toThrow();
+	});
+
+	it('unmarking removes a flag, and hides one the finder also finds', () => {
+		charge('Gym Pass', ['2026-05-20'], 30);
+		flagSubscription(db, idOf('Gym Pass', '2026-05-20'), '1:month');
+		unflagSubscription(db, idOf('Gym Pass', '2026-05-20'), TODAY);
+		expect(find('Gym Pass')).toBeUndefined();
+
+		charge('Streamy', monthly(1, 6), 12.5);
+		flagSubscription(db, idOf('Streamy', '2026-06-05'), '1:month');
+		unflagSubscription(db, idOf('Streamy', '2026-06-05'), TODAY);
+		expect(find('Streamy')).toMatchObject({ manual: false, hidden: true });
+	});
+
+	it('tells each row whether it is flagged, found or neither', () => {
+		charge('Streamy', monthly(1, 6), 12.5);
+		charge('Gym Pass', ['2026-05-20'], 30);
+		charge('Cafe', ['2026-05-21'], 5);
+		flagSubscription(db, idOf('Gym Pass', '2026-05-20'), '1:month');
+		const states = subscriptionStates(db, TODAY);
+		expect(states.get('streamy')).toBe('found');
+		expect(states.get('gym pass')).toBe('flagged');
+		expect(states.has('cafe')).toBe(false);
+		const rows = transactionRows(db, { where: '1 = 1', params: [] });
+		const sub = (p: string) => rows.find((r) => r.payee === p)?.subscription;
+		expect(sub('Streamy')).toBe('found');
+		expect(sub('Gym Pass')).toBe('flagged');
+		expect(sub('Cafe')).toBeNull();
+	});
+
+	it('is one undo step each way', () => {
+		charge('Gym Pass', ['2026-05-20'], 30);
+		const id = idOf('Gym Pass', '2026-05-20');
+		recordStep(db, 'Mark as subscription', () => flagSubscription(db, id, '1:month'));
+		expect(find('Gym Pass')).toBeDefined();
+		undo(db);
+		expect(find('Gym Pass')).toBeUndefined();
 	});
 });

@@ -78,7 +78,9 @@
 		s.status === 'cancelled'
 			? { label: "I didn't cancel it", onclick: () => send('notCancelled', s) }
 			: { label: 'I cancelled it', onclick: () => send('cancelled', s, { last: s.latestDate }) },
-		{ label: 'Not a subscription', onclick: () => send('hide', s) }
+		s.manual
+			? { label: 'Unmark', onclick: () => send('unmark', s) }
+			: { label: 'Not a subscription', onclick: () => send('hide', s) }
 	];
 
 	const TAGS: Record<string, string> = {
@@ -201,7 +203,9 @@
 					<li>
 						<div class="who">
 							<a href="/search?q={encodeURIComponent(s.payee)}">{s.payee}</a>
-							<span class="meta">{s.accountName}</span>
+							<span class="meta"
+								>{s.accountName}{#if s.manual}<span class="by-you"> · added by you</span>{/if}</span
+							>
 						</div>
 						<span class="charged">
 							<span
@@ -527,6 +531,9 @@
 	}
 	.who a:hover {
 		text-decoration: underline;
+	}
+	.by-you {
+		color: var(--text-2);
 	}
 	.meta {
 		font-size: 0.82rem;

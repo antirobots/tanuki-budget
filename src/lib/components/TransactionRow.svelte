@@ -17,6 +17,7 @@
 	import { shortDate } from '#lib/format.ts';
 	import type { InboxRow } from '#lib/server/inbox/queries.ts';
 	import type { Tag } from '#lib/server/tags.ts';
+	import { FLAG_REPEATS } from '#lib/subscriptionRepeats.ts';
 
 	interface Props {
 		r: InboxRow;
@@ -98,7 +99,11 @@
 	const canRule = $derived(r.kind === 'regular' && r.onBudget && !!r.payee);
 	/** Tags go on anything but starting balances and balance adjustments. */
 	const canTag = $derived(!KIND_LABEL[r.kind]);
-	const hasMore = $derived(!!bankSays || !!r.memo || !!r.shared || canRepeat || canRule || canTag);
+	/** A charge with a payee can be marked as a subscription (DESIGN.md "Subscriptions by hand"). */
+	const canSub = $derived(r.kind === 'regular' && r.amount < 0 && !!r.payee.trim());
+	const hasMore = $derived(
+		!!bankSays || !!r.memo || !!r.shared || canRepeat || canRule || canTag || canSub
+	);
 
 	/** The tag being typed in the details. */
 	let tagDraft = $state('');
@@ -394,55 +399,118 @@
 	{/if}
 	{#if showMore && hasMore}
 		<div class="details">
-			{#if bankSays}<div><span class="muted">Bank says</span> “{bankSays}”</div>{/if}
-			{#if r.memo}<div><span class="muted">Memo</span> {r.memo}</div>{/if}
-			{#if canTag}
-				<div class="tags">
-					<span class="muted">Tags</span>
-					{#each r.tags as t (t.id)}
-						<span class="tag label"
-							>#{t.name}<button
-								class="untag"
-								formaction={act('tagRemove')}
-								name="tagId"
-								value={t.id}
-								disabled={busy}
-								aria-label="Remove tag {t.name}"
-								title="Remove">×</button
-							></span
-						>
-					{/each}
-					<input
-						class="tag-input"
-						name="tag"
-						bind:value={tagDraft}
-						list="tags-{r.id}"
-						placeholder={r.tags.length ? 'Another tag' : 'Add a tag, e.g. trip'}
-						aria-label="Add a tag"
-						maxlength="40"
-						onkeydown={tagKey}
-					/>
-					<datalist id="tags-{r.id}">
-						{#each tagChoices as t (t.id)}<option value={t.name}></option>{/each}
-					</datalist>
-					<button
-						class="small add-tag"
-						formaction={act('tagAdd')}
-						disabled={busy || !tagDraft.trim()}>Add tag</button
-					>
+			{#if bankSays || r.memo}
+				<div class="group">
+					{#if bankSays}
+						<span class="dl">Bank says</span><span class="dv">“{bankSays}”</span>
+					{/if}
+					{#if r.memo}
+						<span class="dl">Memo</span><span class="dv">{r.memo}</span>
+					{/if}
 				</div>
 			{/if}
-			{#if canRepeat || (canRule && !rule)}
-				<div class="links">
-					{#if canRepeat}
-						<button type="button" class="link small" onclick={() => onrepeat?.(r)}
-							>Make it repeat…</button
-						>
+			{#if canTag || r.shared}
+				<div class="group">
+					{#if canTag}
+						<span class="dl">Tags</span>
+						<div class="dv tags">
+							{#each r.tags as t (t.id)}
+								<span class="tag label"
+									>#{t.name}<button
+										class="untag"
+										formaction={act('tagRemove')}
+										name="tagId"
+										value={t.id}
+										disabled={busy}
+										aria-label="Remove tag {t.name}"
+										title="Remove">×</button
+									></span
+								>
+							{/each}
+							<input
+								class="tag-input"
+								name="tag"
+								bind:value={tagDraft}
+								list="tags-{r.id}"
+								placeholder={r.tags.length ? 'Another tag' : 'Add a tag, e.g. trip'}
+								aria-label="Add a tag"
+								maxlength="40"
+								onkeydown={tagKey}
+							/>
+							<datalist id="tags-{r.id}">
+								{#each tagChoices as t (t.id)}<option value={t.name}></option>{/each}
+							</datalist>
+							<button
+								class="small add-tag"
+								formaction={act('tagAdd')}
+								disabled={busy || !tagDraft.trim()}>Add tag</button
+							>
+						</div>
 					{/if}
-					{#if canRule && !rule}
-						<button type="button" class="link small" onclick={startRule}
-							>Always use a category for {r.payee}…</button
-						>
+					{#if r.shared}
+						<span class="dl">Share</span>
+						<div class="dv share">
+							<span class="share-now">{shareLabel}</span>
+							<span class="share-set">
+								<button formaction={act('split')} name="choice" value="default">
+									{100 - r.shared.defaultPct}/{r.shared.defaultPct}
+								</button>
+								<button formaction={act('split')} name="choice" value="mine">All mine</button>
+								<button formaction={act('split')} name="choice" value="theirs"
+									>All {r.shared.partnerName}'s</button
+								>
+								<span class="custom">
+									<input
+										type="number"
+										name="pct"
+										min="0"
+										max="100"
+										placeholder="%"
+										aria-label="{r.shared.partnerName}'s percent"
+									/>
+									<button formaction={act('split')} name="choice" value="custom">Set</button>
+								</span>
+							</span>
+						</div>
+					{/if}
+				</div>
+			{/if}
+			{#if canSub || canRepeat || (canRule && !rule)}
+				<div class="group">
+					{#if canSub}
+						<span class="dl">Subscription</span>
+						<div class="dv">
+							{#if r.subscription}
+								<span class="subscribed"
+									>Yes{r.subscription === 'flagged' ? ', added by you' : ', found by Tanuki'}</span
+								>
+								<button formaction={act('subscriptionUnmark')} disabled={busy}
+									>{r.subscription === 'flagged' ? 'Unmark' : 'Not a subscription'}</button
+								>
+							{:else}
+								<select name="subRepeat" aria-label="How often it repeats">
+									{#each FLAG_REPEATS as o (o.value)}
+										<option value={o.value} selected={o.value === '1:month'}>{o.label}</option>
+									{/each}
+								</select>
+								<button formaction={act('subscriptionMark')} disabled={busy}
+									>Mark as subscription</button
+								>
+							{/if}
+						</div>
+					{/if}
+					{#if canRepeat || (canRule && !rule)}
+						<span class="dl">Set up</span>
+						<div class="dv">
+							{#if canRepeat}
+								<button type="button" onclick={() => onrepeat?.(r)}>Make it repeat…</button>
+							{/if}
+							{#if canRule && !rule}
+								<button type="button" onclick={startRule}
+									>Always use a category for {r.payee}…</button
+								>
+							{/if}
+						</div>
 					{/if}
 				</div>
 			{/if}
@@ -477,29 +545,6 @@
 							>Save rule</button
 						>
 						<button type="button" onclick={() => (rule = null)}>Cancel</button>
-					</span>
-				</div>
-			{/if}
-			{#if r.shared}
-				<div class="share">
-					<span class="share-now">{shareLabel}</span>
-					<button formaction={act('split')} name="choice" value="default">
-						{100 - r.shared.defaultPct}/{r.shared.defaultPct}
-					</button>
-					<button formaction={act('split')} name="choice" value="mine">All mine</button>
-					<button formaction={act('split')} name="choice" value="theirs"
-						>All {r.shared.partnerName}'s</button
-					>
-					<span class="custom">
-						<input
-							type="number"
-							name="pct"
-							min="0"
-							max="100"
-							placeholder="%"
-							aria-label="{r.shared.partnerName}'s percent"
-						/>
-						<button formaction={act('split')} name="choice" value="custom">Set</button>
 					</span>
 				</div>
 			{/if}
@@ -742,7 +787,6 @@
 	}
 	.tag-input {
 		width: 12rem;
-		font-size: 0.85rem;
 	}
 	.tag.shared {
 		color: var(--shared);
@@ -772,21 +816,80 @@
 	.more[aria-expanded='true'] svg {
 		transform: rotate(180deg);
 	}
+	/* The details sheet: a label column and a column of controls, in three quiet groups. */
 	.details {
 		grid-column: 2 / -1;
 		display: grid;
-		gap: 6px;
+		gap: 0;
 		font-size: 0.85rem;
 		overflow-wrap: anywhere;
 		background: var(--bg);
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		padding: 8px 10px;
+		padding: 2px 12px;
 	}
-	.links {
+	.group {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		align-items: center;
+		gap: 6px 12px;
+		padding: 8px 0;
+	}
+	.group + .group,
+	.group + .rule {
+		border-top: 1px solid var(--line);
+	}
+	.dl {
+		color: var(--text-2);
+	}
+	.dv {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 12px;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+	/* One size for every control in the sheet. */
+	.details :is(button, select, input):not(.untag) {
+		font-size: 0.8rem;
+		line-height: 1.2;
+		padding: 4px 10px;
+	}
+	.subscribed {
+		color: var(--text);
+		margin-right: 4px;
+	}
+	.share {
+		justify-content: space-between;
+		gap: 6px 16px;
+	}
+	.share-set {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.share-now {
+		color: var(--shared);
+	}
+	.custom {
+		display: inline-flex;
+		gap: 6px;
+	}
+	.custom input {
+		width: 4.5rem;
+	}
+	@media (max-width: 640px) {
+		.group {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 4px;
+		}
+		.group > .dl {
+			margin-top: 4px;
+		}
+		.share {
+			justify-content: flex-start;
+		}
 	}
 	.rule {
 		display: grid;
@@ -814,31 +917,6 @@
 	.rule-buttons {
 		display: flex;
 		gap: 8px;
-	}
-	.share {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 6px;
-	}
-	.share-now {
-		color: var(--shared);
-		margin-right: 4px;
-	}
-	.share button {
-		padding: 3px 8px;
-		font-size: 0.8rem;
-	}
-	.custom {
-		display: inline-flex;
-		gap: 4px;
-	}
-	.custom input {
-		width: 64px;
-		border: 1px solid var(--line);
-		border-radius: 6px;
-		background: var(--surface);
-		padding: 2px 6px;
 	}
 	.dup {
 		margin-top: 6px;

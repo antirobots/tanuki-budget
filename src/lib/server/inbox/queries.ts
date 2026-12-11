@@ -1,6 +1,8 @@
 /** Read models for the inbox screen. */
 import type { Cents } from '../../money.ts';
 import { tagsOf, type Tag } from '../tags.ts';
+import { payeeKey, subscriptionStates } from '../subscriptions.ts';
+import { todayIso } from '../../format.ts';
 import type { DB } from '../db/index.ts';
 import { MISSING_CATEGORY, readyIds } from './actions.ts';
 
@@ -36,6 +38,8 @@ export interface InboxRow {
 	/** The account's balance after it (only when asked for, on account pages). */
 	runningBalance: Cents | null;
 	tags: Tag[];
+	/** An ordinary charge's place in the subscriptions: marked by hand, found, or neither. */
+	subscription: 'flagged' | 'found' | null;
 }
 
 /**
@@ -147,7 +151,8 @@ export function transactionRows(
 					: null,
 			approved: r.approved === 1,
 			runningBalance: (r.running as number | null) ?? null,
-			tags: [] as Tag[]
+			tags: [] as Tag[],
+			subscription: null as InboxRow['subscription']
 		};
 	});
 	const tags = tagsOf(
@@ -155,6 +160,12 @@ export function transactionRows(
 		rows.map((r) => r.id)
 	);
 	for (const r of rows) r.tags = tags.get(r.id) ?? [];
+	// Only charges can be subscriptions; the finder runs once for all of them.
+	const charges = rows.filter((r) => r.kind === 'regular' && r.amount < 0 && r.payee.trim());
+	if (charges.length) {
+		const states = subscriptionStates(db, todayIso());
+		for (const r of charges) r.subscription = states.get(payeeKey(r.payee)) ?? null;
+	}
 	return rows;
 }
 

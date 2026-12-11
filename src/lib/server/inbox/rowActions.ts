@@ -18,6 +18,8 @@ import {
 	undoTransfer
 } from './actions.ts';
 import { addTag, removeTag, TagProblem } from '../tags.ts';
+import { flagSubscription, SubscriptionProblem, unflagSubscription } from '../subscriptions.ts';
+import { todayIso } from '../../format.ts';
 
 const id = (form: FormData, name = 'id') => {
 	const n = Number(form.get(name));
@@ -137,6 +139,31 @@ export const rowActions = {
 		const tag = id(form, 'tagId');
 		if (!txn || !tag) return fail(400);
 		removeTag(getDb(), [txn], tag);
+	},
+
+	/** Mark this charge's payee (at this amount) as a subscription, repeating as chosen. */
+	subscriptionMark: async ({ request }: Event) => {
+		const form = await request.formData();
+		const txn = id(form);
+		if (!txn) return fail(400);
+		try {
+			flagSubscription(getDb(), txn, String(form.get('subRepeat') ?? '1:month'));
+		} catch (e) {
+			if (e instanceof SubscriptionProblem) return fail(400, { message: e.message });
+			throw e;
+		}
+	},
+
+	/** Not a subscription (any more): unmarks a flagged one, hides a found one. */
+	subscriptionUnmark: async ({ request }: Event) => {
+		const txn = id(await request.formData());
+		if (!txn) return fail(400);
+		try {
+			unflagSubscription(getDb(), txn, todayIso());
+		} catch (e) {
+			if (e instanceof SubscriptionProblem) return fail(400, { message: e.message });
+			throw e;
+		}
 	},
 
 	duplicate: async ({ request }: Event) => {

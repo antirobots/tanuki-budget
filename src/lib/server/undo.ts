@@ -362,6 +362,8 @@ const ACTION_LABELS: Record<string, string> = {
 	loanLimits: 'Prepayment limits',
 	potPrompt: 'Pot reminder',
 	icon: 'Account icon',
+	subscriptionMark: 'Mark as subscription',
+	subscriptionUnmark: 'Unmark subscription',
 	tagAdd: 'Tag',
 	tagRemove: 'Remove tag from',
 	tagMany: 'Tag transactions',
@@ -391,6 +393,7 @@ export function actionLabel(path: string, action: string): string {
 				hide: 'Not a subscription',
 				show: 'Show a subscription again',
 				cancelled: 'Cancelled a subscription',
+				unmark: 'Unmark subscription',
 				notCancelled: 'Not cancelled after all'
 			}[action] ?? 'Subscriptions'
 		);

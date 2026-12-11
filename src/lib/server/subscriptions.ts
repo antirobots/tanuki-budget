@@ -99,6 +99,8 @@ export interface Subscription {
 	/** Stopped recently enough to be news. */
 	stoppedRecently: boolean;
 	scheduledId: number | null;
+	/** Marked by hand rather than found. */
+	manual: boolean;
 	charges: Charge[];
 }
 
@@ -198,6 +200,16 @@ export function findSubscriptions(db: DB, today: string): Subscription[] {
 			}[]
 		).map((c) => [c.key, c])
 	);
+	const flags = new Map(
+		(
+			db.prepare('SELECT payee_key AS key, amount, every, unit FROM subscription_flags').all() as {
+				key: string;
+				amount: Cents;
+				every: number;
+				unit: Unit;
+			}[]
+		).map((f) => [f.key, f])
+	);
 	const accountName = db.prepare('SELECT name FROM accounts WHERE id = ?').pluck();
 	const categoryName = db.prepare('SELECT name FROM categories WHERE id = ?').pluck();
 	const schedules = db
@@ -209,8 +221,18 @@ export function findSubscriptions(db: DB, today: string): Subscription[] {
 
 	const found: Subscription[] = [];
 	for (const [key, all] of byPayee) {
-		if (all.length < 2) continue;
-		const repeat = findRepeat(all);
+		// Marked by hand: that payee at about that amount, repeating as chosen.
+		const flag = flags.get(key);
+		const flagged = flag
+			? INTERVALS.find((i) => i.every === flag.every && i.unit === flag.unit)
+			: undefined;
+		let repeat: { interval: Interval; charges: (Charge & { payee: string })[] } | null = null;
+		if (flag && flagged) {
+			const near = all.filter(
+				(c) => Math.abs(c.amount - flag.amount) <= flag.amount * AMOUNT_SLACK
+			);
+			if (near.length) repeat = { interval: flagged, charges: near };
+		} else if (all.length >= 2) repeat = findRepeat(all);
 		if (!repeat) continue;
 		const { interval, charges } = repeat;
 		const last = charges[charges.length - 1];
@@ -258,6 +280,7 @@ export function findSubscriptions(db: DB, today: string): Subscription[] {
 			rose: status === 'active' && !varies ? riseOf(charges, today) : null,
 			stoppedRecently: status === 'stopped' && daysBetween(next, today) <= STOP_NEWS_DAYS,
 			isNew:
+				!flag &&
 				status === 'active' &&
 				!scheduled &&
 				daysBetween(charges[0].date, today) <= interval.days * 3.5 &&
@@ -268,6 +291,7 @@ export function findSubscriptions(db: DB, today: string): Subscription[] {
 				daysBetween(today, next) >= 0 &&
 				daysBetween(today, next) <= YEARLY_SOON_DAYS,
 			scheduledId: scheduled?.id ?? null,
+			manual: !!flag,
 			charges
 		});
 	}
@@ -379,6 +403,69 @@ export function setHidden(db: DB, key: string, hidden: boolean) {
 
 export function setGroup(db: DB, key: string, group: Group) {
 	choose(db, key, 'group_choice', group);
+}
+
+/**
+ * Mark a charge's payee as a subscription, at that charge's amount, repeating as chosen. It
+ * also shows a hidden one again and takes back "I cancelled it".
+ */
+export function flagSubscription(db: DB, transactionId: number, repeat: string) {
+	const t = db
+		.prepare(
+			`SELECT payee, -amount AS amount FROM transactions
+			 WHERE id = ? AND kind = 'regular' AND amount < 0 AND transfer_peer_id IS NULL`
+		)
+		.get(transactionId) as { payee: string; amount: Cents } | undefined;
+	if (!t || !t.payee.trim())
+		throw new SubscriptionProblem('Only a charge with a payee can be one.');
+	const [everyText, unit] = repeat.split(':');
+	const every = Number(everyText);
+	if (!INTERVALS.some((i) => i.every === every && i.unit === unit))
+		throw new SubscriptionProblem('Choose how often it repeats.');
+	const key = payeeKey(t.payee);
+	db.transaction(() => {
+		db.prepare(
+			`INSERT INTO subscription_flags (payee_key, amount, every, unit) VALUES (?, ?, ?, ?)
+			 ON CONFLICT (payee_key) DO UPDATE SET amount = excluded.amount,
+			   every = excluded.every, unit = excluded.unit`
+		).run(key, t.amount, every, unit);
+		setHidden(db, key, false);
+		setCancelled(db, key, null);
+	})();
+}
+
+/**
+ * Take a payee off the subscriptions: a flag is removed, and a subscription the finder still
+ * finds is hidden, so it's gone either way.
+ */
+export function unflagSubscription(db: DB, transactionId: number, today: string) {
+	const payee = db
+		.prepare('SELECT payee FROM transactions WHERE id = ?')
+		.pluck()
+		.get(transactionId) as string | undefined;
+	if (!payee) throw new SubscriptionProblem("That charge isn't there any more.");
+	const key = payeeKey(payee);
+	unflagKey(db, key, today);
+}
+
+/** The same, from the Subscriptions tab (by payee). */
+export function unflagKey(db: DB, key: string, today: string) {
+	db.transaction(() => {
+		db.prepare('DELETE FROM subscription_flags WHERE payee_key = ?').run(key);
+		const still = findSubscriptions(db, today).find((s) => s.key === key);
+		if (still && !still.hidden) setHidden(db, key, true);
+	})();
+}
+
+/**
+ * What a payee is to the subscription list, for a transaction's row: 'flagged' (by hand),
+ * 'found' (by the finder), or absent (not a subscription, or hidden).
+ */
+export function subscriptionStates(db: DB, today: string): Map<string, 'flagged' | 'found'> {
+	const out = new Map<string, 'flagged' | 'found'>();
+	for (const s of findSubscriptions(db, today))
+		if (!s.hidden && s.group === 'subscription') out.set(s.key, s.manual ? 'flagged' : 'found');
+	return out;
 }
 
 /** "Yes, I cancelled it": until it charges again after `lastCharge`. */
