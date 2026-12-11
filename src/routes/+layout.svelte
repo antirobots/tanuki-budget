@@ -144,7 +144,7 @@
 {:else}
 	<div class="shell">
 		<header class="topbar">
-			<a href="/" class="brand">Tanuki</a>
+			<a href="/" class="brand"><img src={favicon} alt="" width="24" height="24" />Tanuki</a>
 			<button class="menu" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}>
 				Accounts
 			</button>
@@ -152,7 +152,7 @@
 
 		<nav class="sidebar" class:open={menuOpen} aria-label="Accounts">
 			<div class="brand-row">
-				<a href="/" class="brand desktop">Tanuki</a>
+				<a href="/" class="brand desktop"><img src={favicon} alt="" width="26" height="26" />Tanuki</a>
 				<div class="undo">
 					<form method="POST" action="/undo?/undo" use:enhance={afterUndo} bind:this={undoForm}>
 						<button
@@ -452,7 +452,9 @@
 		display: none;
 	}
 	.brand {
-		display: block;
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		font-weight: 700;
 		font-size: 1.15rem;
 		text-decoration: none;
