@@ -104,6 +104,23 @@
 	<section class="group" aria-labelledby="g-budget">
 		<h2 id="g-budget">Budget</h2>
 		<div class="panel">
+			{#if data.guide}
+				<form
+					method="POST"
+					action={data.guide.visible ? '?/hideGuide' : '?/showGuide'}
+					use:enhance
+					class="row"
+				>
+					<span class="text">
+						<span class="label">Get started guide</span>
+						<span class="detail"
+							>{data.guide.visible ? 'Showing' : 'Hidden'} on the Inbox and Budget pages: {data
+								.guide.done} of {data.guide.of} steps done.</span
+						>
+					</span>
+					<span class="control"><button>{data.guide.visible ? 'Hide' : 'Show again'}</button></span>
+				</form>
+			{/if}
 			<form
 				method="POST"
 				action="?/everyday"

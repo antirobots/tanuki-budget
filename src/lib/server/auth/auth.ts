@@ -50,6 +50,17 @@ export function needsSetup(sdb: ServerDB): boolean {
 	return sdb.prepare('SELECT COUNT(*) FROM logins').pluck().get() === 0;
 }
 
+/** Throws an AuthProblem if a new login's name, email or password won't do. */
+export function checkNewLogin(input: { name: string; email: string; password: string }) {
+	const name = input.name.trim();
+	const email = cleanEmail(input.email);
+	if (!name) throw new AuthProblem('Say what to call you.');
+	checkEmail(email);
+	const weak = passwordProblem(input.password);
+	if (weak) throw new AuthProblem(weak);
+	return { name, email };
+}
+
 /**
  * The first login, as owner of the household in `dbFile` (the existing database).
  * Refused once any login exists.
@@ -60,12 +71,7 @@ export async function setUp(
 	dbFile: string,
 	now = Date.now()
 ): Promise<Login> {
-	const name = input.name.trim();
-	const email = cleanEmail(input.email);
-	if (!name) throw new AuthProblem('Say what to call you.');
-	checkEmail(email);
-	const weak = passwordProblem(input.password);
-	if (weak) throw new AuthProblem(weak);
+	const { name, email } = checkNewLogin(input);
 	const hash = await hashPassword(input.password);
 	return sdb.transaction(() => {
 		if (!needsSetup(sdb)) throw new AuthProblem('Tanuki is already set up. Sign in instead.');

@@ -129,6 +129,7 @@ describe('undo and redo', () => {
 
 	it('names page actions for the button', () => {
 		expect(actionLabel('/', 'approve')).toBe('Approve');
+		expect(actionLabel('/accounts/new', 'add')).toBe('Add account');
 		expect(actionLabel('/budget', 'assign')).toBe('Assign');
 		expect(actionLabel('/', 'assign')).toBe('Import into an account');
 		expect(actionLabel('/x', 'somethingNew')).toBe('Something New');

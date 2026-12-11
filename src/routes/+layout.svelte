@@ -152,7 +152,9 @@
 
 		<nav class="sidebar" class:open={menuOpen} aria-label="Accounts">
 			<div class="brand-row">
-				<a href="/" class="brand desktop"><img src={favicon} alt="" width="26" height="26" />Tanuki</a>
+				<a href="/" class="brand desktop"
+					><img src={favicon} alt="" width="26" height="26" />Tanuki</a
+				>
 				<div class="undo">
 					<form method="POST" action="/undo?/undo" use:enhance={afterUndo} bind:this={undoForm}>
 						<button
@@ -270,6 +272,15 @@
 					</div>
 				{/if}
 			{/each}
+			<div class="section add-account">
+				{#if !data.accounts.length}<p class="muted none">No accounts yet.</p>{/if}
+				<a
+					href="/accounts/new"
+					class="add-link"
+					aria-current={page.url.pathname === '/accounts/new' ? 'page' : undefined}
+					onclick={() => (menuOpen = false)}>+ Add account</a
+				>
+			</div>
 			{#if closed.length}
 				<details class="section">
 					<summary class="section-head">Closed ({closed.length})</summary>
@@ -586,6 +597,28 @@
 	}
 	.section {
 		margin-bottom: 18px;
+	}
+	.add-account {
+		margin-top: 10px;
+	}
+	.add-account .none {
+		margin: 0 8px 4px;
+		font-size: 0.88rem;
+	}
+	.add-link {
+		display: block;
+		padding: 6px 8px;
+		border-radius: 6px;
+		text-decoration: none;
+		font-size: 0.92rem;
+		color: var(--link, var(--accent));
+	}
+	.add-link:hover {
+		background: var(--surface-2);
+	}
+	.add-link[aria-current='page'] {
+		background: var(--accent-soft);
+		font-weight: 600;
 	}
 	.section-head {
 		display: flex;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import GuideCard from '#lib/components/GuideCard.svelte';
 	import ImportButton from '#lib/components/ImportButton.svelte';
 	import ImportResults from '#lib/components/ImportResults.svelte';
 	import TransactionRow, { listHead } from '#lib/components/TransactionRow.svelte';
@@ -19,6 +20,8 @@
 </script>
 
 <svelte:head><title>Inbox · Tanuki</title></svelte:head>
+
+<GuideCard guide={data.guide} />
 
 <header class="head">
 	<h1>Inbox <span class="muted count">· {data.rows.length} to review</span></h1>
@@ -141,6 +144,11 @@
 	<div class="empty card">
 		<h2>All caught up</h2>
 		<p class="muted">Download recent transactions from your banks and drop the files here.</p>
+		{#if !openAccounts.length}
+			<p class="muted">
+				You have no accounts yet. <a href="/accounts/new">Add an account</a> first.
+			</p>
+		{/if}
 	</div>
 {/if}
 

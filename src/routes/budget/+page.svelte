@@ -2,6 +2,7 @@
 	import { paceText, paceWarns } from '#lib/pace.ts';
 	import { enhance } from '$app/forms';
 	import CategoryPicker from '#lib/components/CategoryPicker.svelte';
+	import GuideCard from '#lib/components/GuideCard.svelte';
 	import { keepPage, type FormState, act } from '#lib/forms.ts';
 	import { formatMoney } from '#lib/money.ts';
 	import { monthLabel, plainAmount } from '#lib/format.ts';
@@ -219,6 +220,13 @@
 					<span>{b.readyToAssign < 0 ? 'Assigned more than you have' : 'Ready to Assign'}</span>
 				</div>
 			</header>
+			<!-- Under the sticky header, not above it: the header's negative margin would cover them. -->
+			<GuideCard guide={data.guide} />
+			{#if !data.accounts.length}
+				<p class="muted no-accounts">
+					Add an account to see money here to assign. <a href="/accounts/new">Add an account</a>
+				</p>
+			{/if}
 
 			{#if data.pace && paceText(data.pace)}
 				<a
@@ -540,6 +548,9 @@
 {/if}
 
 <style>
+	.no-accounts {
+		margin: 0 0 12px;
+	}
 	button,
 	select,
 	input {

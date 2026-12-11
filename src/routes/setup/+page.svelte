@@ -8,8 +8,10 @@
 </script>
 
 <AuthCard
-	title="Set up your login"
-	intro="Tanuki needs a login before anyone can see your budget. You'll be its owner. Everything you've entered so far stays as it is."
+	title={data.fresh ? 'Welcome' : 'Set up your login'}
+	intro={data.fresh
+		? "First, a login for you. You'll be its owner. Then we'll add your accounts."
+		: "Tanuki needs a login before anyone can see your budget. You'll be its owner. Everything you've entered so far stays as it is."}
 >
 	<form
 		method="POST"

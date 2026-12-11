@@ -49,6 +49,11 @@ async function dueWork() {
 }
 
 export const init: ServerInit = () => {
+	if (!process.env.ORIGIN)
+		console.warn(
+			'ORIGIN is not set: every form will be refused as "Cross-site POST form submissions are ' +
+				'forbidden". Set ORIGIN to the address you type in the browser (see .env.example).'
+		);
 	// Once per server, even when the dev server reloads this file.
 	const g = globalThis as { tanukiBankTimer?: ReturnType<typeof setInterval> };
 	if (g.tanukiBankTimer) clearInterval(g.tanukiBankTimer);

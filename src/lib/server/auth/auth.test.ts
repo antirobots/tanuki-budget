@@ -7,6 +7,7 @@ import {
 	MAX_FAILURES,
 	SESSION_DAYS,
 	changePassword,
+	checkNewLogin,
 	createResetLink,
 	householdFiles,
 	listDevices,
@@ -45,6 +46,18 @@ describe('passwords', () => {
 		expect(await verifyPassword('a long password', hash)).toBe(true);
 		expect(await verifyPassword('a long passworD', hash)).toBe(false);
 		expect(await hashPassword('a long password')).not.toBe(hash); // salted
+	});
+});
+
+describe('checking a new login', () => {
+	it('says what is wrong before anything is written, and tidies what is fine', () => {
+		expect(() => checkNewLogin({ ...me, name: ' ' })).toThrow('what to call you');
+		expect(() => checkNewLogin({ ...me, email: 'sam' })).toThrow(AuthProblem);
+		expect(() => checkNewLogin({ ...me, password: 'short' })).toThrow('at least 10');
+		expect(checkNewLogin({ ...me, name: ' Sam ', email: ' Sam@Example.com ' })).toEqual({
+			name: 'Sam',
+			email: 'sam@example.com'
+		});
 	});
 });
 

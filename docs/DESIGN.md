@@ -863,6 +863,53 @@ like the rest of Insights (`insights.ts` style); nothing pre-computed or stored 
 settings, the seen-notes and the tags themselves. New tables: tags and transaction–tag
 links (a migration), and a tag list on payee rules. No new libraries.
 
+## First-run guide (decided and built 2026-12-11)
+
+Found in an audit before making the repo public: a new install has no way to add an
+account. Accounts, people and categories are only ever created by the YNAB import script,
+so a new user sees an empty Inbox, an empty sidebar and a "Start your budget" page that
+talks about imported history. Decided with the owner, one question at a time:
+
+- **Who it's for:** someone starting from scratch (no YNAB). Importing a YNAB export from
+  inside the app is a later piece; today it is still the command-line script.
+- **First setup on an empty database** (no accounts, no categories) creates: the person
+  (you, named from the login), the Ready to Assign category, a **starter category list**
+  the user can rename, hide or delete, and starts the budget **this month**
+  automatically (no "Start your budget" screen for a new user). It is not an undo step. A
+  database that already has accounts or categories is never touched.
+- **Starter list (proposed, to be edited when read):** Bills: Rent or mortgage, Utilities,
+  Phone and internet, Insurance. Everyday: Groceries, Dining out, Transport, Household,
+  Health. Fun and goals: Subscriptions, Gifts, Travel, Emergency fund.
+- **Setup screen wording:** "Everything you've entered so far stays as it is" only shows on
+  an install that already has data; a new one says "Welcome to Tanuki".
+- **A "Get started" checklist card** on the Inbox and Budget pages, four steps, each
+  opening the real page and ticking itself off: add your accounts; look over your
+  categories; give your money a job (assign Ready to Assign); bring in transactions (a bank
+  file, or add by hand). "Hide for now", findable again in Settings; gone once all four are
+  done. Nothing forces an order. Never shown on an install that already has history.
+- **Add account** (also a permanent "+ Add account" in the sidebar, for everyone): name,
+  type in plain words (Checking or savings; Credit card; Loan or mortgage; Investment or
+  other, tracked only), and the balance today (a card's is the amount owed). It makes the
+  account and an opening balance dated today, which becomes Ready to Assign; a card also gets
+  its payment category. An undo step. A loan or mortgage then points to its own setup on its
+  page.
+- **Card debt on a new card** (seen 2026-12-11): the card's owed balance is not taken from
+  Ready to Assign, so the budget's health banner says "Visa holds $300.00 less than what the
+  card owes … Cover $300.00 from Ready to Assign" with a fix button. Kept as is: it is
+  true and actionable.
+- **Left out on purpose:** partners, split cards and shared pots (opt-in, offered later from
+  an account's page, as a piece of their own); YNAB import in the app; the help page; other
+  currencies and number formats (the app is still dollars with Canadian formatting).
+- **Built:** `src/lib/server/firstrun.ts` (seeding), `addAccount` in `accounts.ts` and the
+  page `/accounts/new`, `src/lib/server/guide.ts` with `GuideCard.svelte` (settings rows
+  `guide`, `guide_hidden`, `guide_categories`; its buttons are `/settings?/hideGuide`,
+  `showGuide`, `categoriesOk`, never undo steps). Found while building: the app needs
+  `ORIGIN` set (an http address without it is refused as cross-site); `.env.example` now sets
+  it and the server warns at start-up.
+- **Proof:** tests for each account type (balances and Ready to Assign), a database with data
+  left untouched, and the checklist ticking; then a walk-through on a fresh copy of the app,
+  checked in a browser.
+
 ## Deferred to build time
 
 Decided when each piece is built, with the screen in front of the owner:
@@ -871,7 +918,7 @@ Decided when each piece is built, with the screen in front of the owner:
 - Recurring bills and scheduled transactions: **built 2026-12-06** (see below)
 - How balance-only accounts get updated
 - Review inbox layout and keyboard flow
-- First-run setup for a new user (no partner, no pot by default)
+- First-run setup for a new user: **decided 2026-12-11**, see "First-run guide" below
 - SimpleFIN coverage check: **done 2026-12-07**
 - Whether partners ever get a read-only page
 

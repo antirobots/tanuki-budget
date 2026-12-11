@@ -175,6 +175,9 @@ function subjectOf(db: DB, stepId: number): string | null {
 			{ payee: string; amount: number } | undefined;
 		return t ? `${t.payee || 'transaction'} ${formatMoney(t.amount)} #${tag}` : `#${tag}`;
 	}
+	// Adding an account: the account, not its starting balance.
+	const added = rows.find((r) => r.tbl === 'accounts' && r.op === 'insert');
+	if (added) return String(val(added).name);
 	const rule = rows.find((r) => r.tbl === 'payee_rules');
 	if (rule) return String(val(rule).payee);
 	if (aboutTags && tagRow) return `#${val(tagRow).name}`;
@@ -370,6 +373,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 /** The label for a request to `path` running page action `action`. */
 export function actionLabel(path: string, action: string): string {
+	if (path === '/accounts/new') return 'Add account';
 	if (action === 'assign') return path === '/' ? 'Import into an account' : 'Assign';
 	if (path === '/settings/bank' || action === 'fetchBank')
 		return (
