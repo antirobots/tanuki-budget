@@ -71,7 +71,27 @@ function signInFor(event: RequestEvent): never {
 	redirect(303, to === '/' ? '/signin' : `/signin?to=${encodeURIComponent(to)}`);
 }
 
-export const handle: Handle = async ({ event, resolve: resolvePage }) => {
+/**
+ * What every answer tells the browser: no other site may show Tanuki in a frame, don't
+ * guess a file's type, don't send the address on to other sites, and don't keep a copy of
+ * a page (it holds money details). The built files in /_app are served before this and
+ * keep their own long caching.
+ */
+const SAFE_HEADERS: Record<string, string> = {
+	'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+	'X-Frame-Options': 'DENY',
+	'X-Content-Type-Options': 'nosniff',
+	'Referrer-Policy': 'same-origin',
+	'Cache-Control': 'no-store'
+};
+
+export const handle: Handle = async (input) => {
+	const response = await respond(input);
+	for (const [name, value] of Object.entries(SAFE_HEADERS)) response.headers.set(name, value);
+	return response;
+};
+
+const respond: Handle = async ({ event, resolve: resolvePage }) => {
 	const sdb = getServerDb();
 	const path = event.url.pathname;
 

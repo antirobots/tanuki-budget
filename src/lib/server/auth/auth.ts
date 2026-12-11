@@ -12,6 +12,8 @@ export const SESSION_DAYS = 30;
 export const MAX_FAILURES = 5;
 /** How long sign-in pauses, and how far back wrong passwords count. */
 export const PAUSE_MINUTES = 15;
+/** Passwords checked at the same moment. Each check is slow and uses memory on purpose. */
+export const MAX_AT_ONCE = 10;
 /** How long a reset link works. */
 export const RESET_MINUTES = 60;
 
@@ -101,6 +103,8 @@ export function pausedFor(sdb: ServerDB, email: string, now = Date.now()): numbe
 
 /** A password hash to check against when the email isn't known, so both take as long. */
 let dummyHash: Promise<string> | undefined;
+/** Sign-ins whose password is being checked right now. */
+let checking = 0;
 
 /** Check the password; on success, a new signed-in device and its token (for the cookie). */
 export async function signIn(
@@ -114,15 +118,24 @@ export async function signIn(
 		throw new AuthProblem(
 			`Too many wrong passwords. Try again in ${wait} minute${wait === 1 ? '' : 's'}.`
 		);
+	if (checking >= MAX_AT_ONCE)
+		throw new AuthProblem('Tanuki is busy signing others in. Try again in a moment.');
+	// Counted as wrong before the slow check, and cleared below if it's right. Counting
+	// afterwards would let guesses sent all at once get past the pause. Nothing may be
+	// awaited between pausedFor above and this line.
+	sdb.prepare('INSERT INTO sign_in_failures (email, at) VALUES (?, ?)').run(email, iso(now));
 	const row = sdb
 		.prepare('SELECT id, email, name, password_hash AS hash FROM logins WHERE email = ?')
 		.get(email) as (Login & { hash: string }) | undefined;
-	dummyHash ??= hashPassword('not anyone’s password');
-	const ok = await verifyPassword(input.password, row?.hash ?? (await dummyHash));
-	if (!row || !ok) {
-		sdb.prepare('INSERT INTO sign_in_failures (email, at) VALUES (?, ?)').run(email, iso(now));
-		throw new AuthProblem("That email and password don't match.");
+	let ok: boolean;
+	checking++;
+	try {
+		dummyHash ??= hashPassword('not anyone’s password');
+		ok = await verifyPassword(input.password, row?.hash ?? (await dummyHash));
+	} finally {
+		checking--;
 	}
+	if (!row || !ok) throw new AuthProblem("That email and password don't match.");
 	sdb.prepare('DELETE FROM sign_in_failures WHERE email = ? OR at < ?').run(email, iso(now - DAY));
 	return { token: startSession(sdb, row.id, input.device, now), login: toLogin(row) };
 }

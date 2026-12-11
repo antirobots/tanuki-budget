@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openServerDb, type ServerDB } from './server-db.ts';
 import {
 	AuthProblem,
+	MAX_AT_ONCE,
 	MAX_FAILURES,
 	SESSION_DAYS,
 	changePassword,
@@ -94,6 +95,31 @@ describe('signing in', () => {
 		await expect(signInSam(T0 + 10 * MINUTE)).rejects.toThrow('Try again in 5 minutes');
 		const { token } = await signInSam(T0 + 16 * MINUTE);
 		expect(sessionFor(sdb, token, T0 + 16 * MINUTE)).not.toBeNull();
+	});
+
+	const messages = async (tries: Promise<unknown>[]) =>
+		(await Promise.allSettled(tries)).map((r) =>
+			r.status === 'rejected' ? (r.reason as Error).message : 'signed in'
+		);
+
+	it('counts guesses sent all at once, so only as many are checked', async () => {
+		const said = await messages(
+			Array.from({ length: 20 }, (_, i) => signInSam(T0, `wrong password ${i}`))
+		);
+		expect(said.filter((m) => m.includes("don't match"))).toHaveLength(MAX_FAILURES);
+		expect(said.filter((m) => m.startsWith('Too many'))).toHaveLength(20 - MAX_FAILURES);
+	});
+
+	it('checks only so many passwords at once, whatever the emails', async () => {
+		const said = await messages(
+			Array.from({ length: MAX_AT_ONCE + 5 }, (_, i) =>
+				signIn(sdb, { email: `n${i}@example.com`, password: 'x', device: 'd' }, T0)
+			)
+		);
+		expect(said.filter((m) => m.includes("don't match"))).toHaveLength(MAX_AT_ONCE);
+		expect(said.filter((m) => m.includes('busy'))).toHaveLength(5);
+		// Once they're done, signing in works again.
+		await expect(signInSam()).resolves.toHaveProperty('token');
 	});
 
 	it(`stays signed in ${SESSION_DAYS} days from the last visit`, async () => {

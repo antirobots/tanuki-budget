@@ -124,6 +124,11 @@ How it works:
 - **Passwords** are stored only as scrypt hashes (Node's own crypto; no new library), at
   least 10 characters. Repeated wrong passwords for one email slow down and then pause for
   15 minutes.
+  Each sign-in is counted as a wrong guess _before_ its slow password check (and cleared if
+  it's right), so guesses sent all at once can't get past the pause; at most 10 passwords are
+  checked at the same moment, and more are told Tanuki is busy (2026-12-11 security review).
+- **Browser protections** (`hooks.server.ts`): every answer says no other site may frame
+  Tanuki, don't guess file types, don't pass the address on, and don't keep a copy of the page.
 - **A signed-in device** holds a random token in a cookie (HTTP-only, Secure on HTTPS,
   SameSite=Lax); the server keeps only its hash, with the device's name (from the browser)
   and when it was last used. It lasts 30 days from the last visit. Signing out, or
