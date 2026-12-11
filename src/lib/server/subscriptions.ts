@@ -168,19 +168,25 @@ export function findSubscriptions(db: DB, today: string): Subscription[] {
 	const rows = db
 		.prepare(
 			`SELECT t.id, t.date, t.payee, -t.amount AS amount, -(t.amount - t.partner_share) AS yours,
-			        t.account_id AS accountId,
+			        t.account_id AS accountId, t.source,
 			        (SELECT l.category_id FROM transaction_lines l WHERE l.transaction_id = t.id
 			         ORDER BY l.id LIMIT 1) AS categoryId
 			 FROM transactions t
 			 WHERE t.kind = 'regular' AND t.amount < 0 AND t.transfer_peer_id IS NULL
-			   AND t.source != 'scheduled' AND t.date <= ? AND TRIM(t.payee) != ''
+			   AND t.date <= ? AND TRIM(t.payee) != ''
 			 ORDER BY t.date, t.id`
 		)
-		.all(today) as (Charge & { payee: string })[];
+		.all(today) as (Charge & { payee: string; source: string })[];
 
+	const flagged = new Set(
+		db.prepare('SELECT payee_key FROM subscription_flags').pluck().all() as string[]
+	);
 	const byPayee = new Map<string, (Charge & { payee: string })[]>();
 	for (const r of rows) {
 		const k = payeeKey(r.payee);
+		// Charges entered from a schedule aren't evidence of repeating (the schedule made them),
+		// unless you marked the payee yourself.
+		if (r.source === 'scheduled' && !flagged.has(k)) continue;
 		const list = byPayee.get(k);
 		if (list) list.push(r);
 		else byPayee.set(k, [r]);

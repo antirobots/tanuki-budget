@@ -262,6 +262,14 @@ describe('subscriptions marked by hand', () => {
 		expect(find('Streamy')?.intervalLabel).toBe('Every 2 weeks');
 	});
 
+	it('lists a flagged charge that was entered from a schedule', () => {
+		charge('Apple Bill', ['2026-06-09'], 10.07, { source: 'scheduled' });
+		expect(find('Apple Bill')).toBeUndefined();
+		flagSubscription(db, idOf('Apple Bill', '2026-06-09'), '1:month');
+		expect(find('Apple Bill')).toMatchObject({ manual: true, latest: 1007 });
+		expect(subscriptionStates(db, TODAY).get('apple bill')).toBe('flagged');
+	});
+
 	it('refuses a transfer, income or a charge with no payee', () => {
 		db.prepare(
 			`INSERT INTO transactions (account_id, date, payee, amount, cleared, kind, source, approved)
