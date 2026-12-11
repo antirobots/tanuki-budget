@@ -1,5 +1,7 @@
 # Tanuki
 
+[![CI](https://github.com/antirobots/tanuki-budget/actions/workflows/ci.yml/badge.svg)](https://github.com/antirobots/tanuki-budget/actions/workflows/ci.yml)
+
 A self-hosted budgeting app in the spirit of YNAB: give every dollar a job, see where your
 money went, and keep your data on your own server.
 
