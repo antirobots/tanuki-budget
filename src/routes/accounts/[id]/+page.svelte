@@ -20,6 +20,8 @@
 
 	let { data, form }: PageProps = $props();
 	const a = $derived(data.account);
+	/** A card's balance leaves out what's pending, as the bank's does. */
+	const posted = $derived(a.balance - a.pending);
 	// Opened from search: bring the transaction into view (after SvelteKit sets the scroll).
 	afterNavigate(() => {
 		if (data.show) document.getElementById(`t${data.show}`)?.scrollIntoView({ block: 'center' });
@@ -95,9 +97,7 @@
 		<strong class="pin-name">{a.name}</strong>
 		<span class="pin-balance">
 			<span class="muted">Balance</span>
-			<strong class="num" class:neg={balanceAlarm(a.balance, a.kind)}
-				>{formatMoney(a.balance)}</strong
-			>
+			<strong class="num" class:neg={balanceAlarm(posted, a.kind)}>{formatMoney(posted)}</strong>
 		</span>
 	</div>
 </div>
@@ -129,12 +129,17 @@
 		{/if}
 		<div class="balance">
 			<span class="muted">Balance</span>
-			<strong class="num" class:neg={balanceAlarm(a.balance, a.kind)}
-				>{formatMoney(a.balance)}</strong
-			>
+			<strong class="num" class:neg={balanceAlarm(posted, a.kind)}>{formatMoney(posted)}</strong>
+			{#if a.pending}
+				<span class="pending muted">Pending <span class="num">{formatMoney(a.pending)}</span></span>
+				<span class="pending muted"
+					>Total with pending <span class="num">{formatMoney(a.balance)}</span></span
+				>
+			{/if}
 			{#if !a.closed && a.kind !== 'loan'}
 				<span class="cleared muted">
-					Cleared <span class="num">{formatMoney(data.cleared)}</span>
+					<!-- On a card the balance above already is what has cleared. -->
+					{#if a.kind !== 'credit'}Cleared <span class="num">{formatMoney(data.cleared)}</span>{/if}
 					<button type="button" class="link" onclick={() => (reconciling = true)}>Reconcile</button>
 				</span>
 			{/if}
@@ -190,6 +195,7 @@
 {#if data.split}
 	<SplitSection
 		balance={a.balance}
+		pending={a.pending}
 		summary={data.split.summary}
 		statements={data.split.statements}
 		open={data.split.open}
@@ -430,6 +436,9 @@
 	}
 	.balance strong {
 		font-size: 1.5rem;
+	}
+	.pending {
+		font-size: 0.85rem;
 	}
 	.cleared {
 		font-size: 0.85rem;

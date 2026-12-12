@@ -994,3 +994,14 @@ Each step ends with something the owner can check in the app.
 7. **Net worth page,** with the spreadsheet history imported.
 8. **Backups,** then deploy. ✅ (2026-12-08: backups, container, moved to its own server)
 9. **Parallel run with YNAB,** then cutover before 2027-04-24.
+
+## Pending on cards, and memos (2026-12-12)
+
+- **A card's balance leaves pending out**, as the bank's does. The account page, the split
+  card's "Card balance" and the sidebar show the posted balance; when something is pending,
+  the account page shows **Pending** and **Total with pending** under it. "Your part" and
+  the partner's part add up to the total. Budget, net worth and Look ahead still count
+  pending. The sidebar's "matches the bank" mark accepts either figure for a card. Other
+  accounts are unchanged.
+- **Memos** can be added or changed in a row's details (Inbox and account pages). They
+  save when you leave the box or press Enter.

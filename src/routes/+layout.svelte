@@ -43,7 +43,8 @@
 	}
 
 	const closed = $derived(data.accounts.filter((a) => a.closed));
-	const total = (items: typeof data.accounts) => items.reduce((s, a) => s + a.balance, 0);
+	const total = (items: typeof data.accounts) =>
+		items.reduce((s, a) => s + a.balance - a.pending, 0);
 	let menuOpen = $state(false);
 
 	// Drag an account to move it within its section of the sidebar.
@@ -245,8 +246,8 @@
 									{/if}
 								</span>
 								<span class="name" title={a.name}>{a.name}</span>
-								<span class="num" class:neg={balanceAlarm(a.balance, a.kind)}
-									>{formatMoney(a.balance)}</span
+								<span class="num" class:neg={balanceAlarm(a.balance - a.pending, a.kind)}
+									>{formatMoney(a.balance - a.pending)}</span
 								>
 							</a>
 							{#each data.partners.filter((p) => p.accountId === a.id) as p (p.partnerName)}

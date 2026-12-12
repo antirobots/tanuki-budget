@@ -14,6 +14,8 @@ export interface AccountSummary {
 	partnerName: string | null;
 	partnerSharePct: number | null;
 	balance: Cents;
+	/** Cards only: the part of the balance still pending (0 for other accounts). */
+	pending: Cents;
 	icon: AccountIcon | null;
 	/** The latest balance the bank reported, against Tanuki's that day (open accounts). */
 	bank: BankCheck | null;
@@ -50,11 +52,15 @@ export function listAccounts(db: DB, asOf: string): AccountSummary[] {
 				        a.icon_kind, a.icon, a.icon_color, a.icon_image,
 				        p.name AS partner_name,
 				        COALESCE((SELECT SUM(t.amount) FROM transactions t
-				                  WHERE t.account_id = a.id AND t.date <= ?), 0) AS balance
+				                  WHERE t.account_id = a.id AND t.date <= ?), 0) AS balance,
+				        CASE WHEN a.kind = 'credit' THEN
+				          COALESCE((SELECT SUM(t.amount) FROM transactions t
+				                    WHERE t.account_id = a.id AND t.date <= ? AND t.cleared = 'uncleared'), 0)
+				        ELSE 0 END AS pending
 				 FROM accounts a LEFT JOIN people p ON p.id = a.partner_id
 				 ORDER BY a.closed, a.on_budget DESC, a.sort IS NULL, a.sort, a.name`
 			)
-			.all(asOf) as Record<string, unknown>[]
+			.all(asOf, asOf) as Record<string, unknown>[]
 	).map((r) => ({
 		id: r.id as number,
 		name: r.name as string,
@@ -65,6 +71,7 @@ export function listAccounts(db: DB, asOf: string): AccountSummary[] {
 		partnerName: r.partner_name as string | null,
 		partnerSharePct: r.partner_share_pct as number | null,
 		balance: r.balance as number,
+		pending: r.pending as number,
 		icon: accountIcon(r),
 		bank: r.closed === 1 ? null : (checks.get(r.id as number) ?? null),
 		quietSince: r.closed === 1 ? null : (quiet.get(r.id as number) ?? null)

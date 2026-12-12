@@ -120,7 +120,8 @@
 			// Overspent: cover it from somewhere. Money left: move it somewhere.
 			direction: c.available < 0 ? 'from' : 'to',
 			amount: c.available === 0 ? '' : plainAmount(c.available),
-			other: null
+			// A red one is covered from Ready to Assign unless you pick something else.
+			other: status(c) === 'neg' ? (data.budget?.readyToAssignId ?? null) : null
 		};
 	}
 

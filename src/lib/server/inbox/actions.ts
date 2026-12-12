@@ -80,10 +80,12 @@ function needsCategory(db: DB, id: number): boolean {
 export function editTransaction(
 	db: DB,
 	id: number,
-	edits: { payee?: string; categoryId?: number | null }
+	edits: { payee?: string; categoryId?: number | null; memo?: string }
 ) {
 	db.transaction(() => {
 		const t = load(db, id);
+		if (edits.memo !== undefined)
+			db.prepare('UPDATE transactions SET memo = ? WHERE id = ?').run(edits.memo.trim(), id);
 		if (edits.payee !== undefined && edits.payee.trim())
 			db.prepare('UPDATE transactions SET payee = ? WHERE id = ?').run(edits.payee.trim(), id);
 		if (edits.categoryId !== undefined && t.on_budget && hasCategoryLine(db, t))
@@ -95,7 +97,7 @@ export function editTransaction(
 export function approve(
 	db: DB,
 	id: number,
-	edits: { payee?: string; categoryId?: number | null } = {}
+	edits: { payee?: string; categoryId?: number | null; memo?: string } = {}
 ) {
 	db.transaction(() => {
 		editTransaction(db, id, edits);

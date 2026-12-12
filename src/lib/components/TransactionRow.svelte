@@ -101,9 +101,22 @@
 	const canTag = $derived(!KIND_LABEL[r.kind]);
 	/** A charge with a payee can be marked as a subscription (DESIGN.md "Subscriptions by hand"). */
 	const canSub = $derived(r.kind === 'regular' && r.amount < 0 && !!r.payee.trim());
-	const hasMore = $derived(
-		!!bankSays || !!r.memo || !!r.shared || canRepeat || canRule || canTag || canSub
-	);
+
+	let approveEl: HTMLButtonElement | undefined = $state();
+	/**
+	 * Keep a memo as soon as you leave its box, approved or not. Not when you're going to the
+	 * approve button: approving saves it, and saving first would swallow that click.
+	 */
+	function memoLeft(e: FocusEvent & { currentTarget: HTMLInputElement }) {
+		if (e.relatedTarget === approveEl) return;
+		if (e.currentTarget.value.trim() !== r.memo) save();
+	}
+	/** Enter in the memo box saves it (not approve the row). */
+	function memoKey(e: KeyboardEvent) {
+		if (e.key !== 'Enter') return;
+		e.preventDefault();
+		save();
+	}
 
 	/** The tag being typed in the details. */
 	let tagDraft = $state('');
@@ -297,18 +310,16 @@
 					onclick={() => (showMore = true)}>#{t.name}</button
 				>
 			{/each}
-			{#if hasMore}
-				<button
-					type="button"
-					class="more"
-					aria-expanded={showMore}
-					aria-label={showMore ? 'Hide details' : 'Show details'}
-					title={showMore ? 'Hide details' : 'Details'}
-					onclick={() => (showMore = !showMore)}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-				</button>
-			{/if}
+			<button
+				type="button"
+				class="more"
+				aria-expanded={showMore}
+				aria-label={showMore ? 'Hide details' : 'Show details'}
+				title={showMore ? 'Hide details' : 'Details'}
+				onclick={() => (showMore = !showMore)}
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+			</button>
 		</div>
 		{#if showAccount}<div class="sub muted">{r.accountName}</div>{/if}
 		{#if r.duplicate}
@@ -391,24 +402,33 @@
 		<span class="approved" title="Approved" aria-label="Approved">✓</span>
 	{:else}
 		<button
+			bind:this={approveEl}
 			class="approve"
 			aria-label="Approve"
 			title={needsCategory ? 'Choose a category first' : r.ready ? 'Approve' : 'Approve as shown'}
 			disabled={busy || needsCategory || !!splitting || transferring !== null}>✓</button
 		>
 	{/if}
-	{#if showMore && hasMore}
+	{#if showMore}
 		<div class="details">
-			{#if bankSays || r.memo}
-				<div class="group">
-					{#if bankSays}
-						<span class="dl">Bank says</span><span class="dv">“{bankSays}”</span>
-					{/if}
-					{#if r.memo}
-						<span class="dl">Memo</span><span class="dv">{r.memo}</span>
-					{/if}
+			<div class="group">
+				{#if bankSays}
+					<span class="dl">Bank says</span><span class="dv">“{bankSays}”</span>
+				{/if}
+				<label class="dl" for="memo-{r.id}">Memo</label>
+				<div class="dv">
+					<input
+						id="memo-{r.id}"
+						class="memo"
+						name="memo"
+						value={r.memo}
+						placeholder="Add a memo"
+						maxlength="200"
+						onblur={memoLeft}
+						onkeydown={memoKey}
+					/>
 				</div>
-			{/if}
+			</div>
 			{#if canTag || r.shared}
 				<div class="group">
 					{#if canTag}
@@ -787,6 +807,10 @@
 	}
 	.tag-input {
 		width: 12rem;
+	}
+	.memo {
+		flex: 1;
+		min-width: 0;
 	}
 	.tag.shared {
 		color: var(--shared);

@@ -7,6 +7,8 @@
 
 	interface Props {
 		balance: number;
+		/** The part of the balance still pending. */
+		pending: number;
 		summary: SplitSummary;
 		statements: Statement[];
 		open: OpenPeriod | null;
@@ -15,7 +17,17 @@
 		submit: SubmitFunction;
 		busy: boolean;
 	}
-	let { balance, summary: s, statements, open, suggested, today, submit, busy }: Props = $props();
+	let {
+		balance,
+		pending,
+		summary: s,
+		statements,
+		open,
+		suggested,
+		today,
+		submit,
+		busy
+	}: Props = $props();
 
 	const name = $derived(s.partnerName);
 	const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -62,7 +74,15 @@
 	<div class="cards">
 		<div class="card">
 			<span class="label">Card balance</span>
-			<strong class="num big">{formatMoney(balance)}</strong>
+			<strong class="num big">{formatMoney(balance - pending)}</strong>
+			{#if pending}
+				<div class="line">
+					<span>Pending</span><span class="num">{formatMoney(pending)}</span>
+				</div>
+				<div class="line total">
+					<span>Total with pending</span><span class="num">{formatMoney(balance)}</span>
+				</div>
+			{/if}
 			{#if s.owed !== null}
 				<div class="line">
 					<span>Your part</span><span class="num">{formatMoney(balance + s.owed)}</span>
@@ -320,6 +340,13 @@
 		font-size: 1.5rem;
 		margin: 2px 0 6px;
 		text-align: left;
+	}
+	/* The two parts below add up to this. */
+	.line.total {
+		color: var(--text);
+		border-bottom: 1px solid var(--line);
+		padding-bottom: 4px;
+		margin-bottom: 4px;
 	}
 	.shared .big {
 		color: var(--shared);

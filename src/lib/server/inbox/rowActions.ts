@@ -42,7 +42,8 @@ export const rowActions = {
 		if (!txn) return fail(400);
 		editTransaction(getDb(), txn, {
 			payee: form.get('payee')?.toString(),
-			categoryId: categoryOf(form)
+			categoryId: categoryOf(form),
+			memo: form.get('memo')?.toString()
 		});
 	},
 
@@ -51,7 +52,11 @@ export const rowActions = {
 		const txn = id(form);
 		if (!txn) return fail(400);
 		try {
-			approve(getDb(), txn, { payee: form.get('payee')?.toString(), categoryId: categoryOf(form) });
+			approve(getDb(), txn, {
+				payee: form.get('payee')?.toString(),
+				categoryId: categoryOf(form),
+				memo: form.get('memo')?.toString()
+			});
 		} catch (e) {
 			if (e instanceof NeedsCategory) return fail(400, { message: e.message });
 			throw e;
