@@ -17,14 +17,10 @@
 	const TABS = [
 		['spending', 'Spending'],
 		['pace', 'Pace'],
-		['review', 'Review'],
-		['tags', 'Tags'],
 		['trends', 'Trends'],
 		['income', 'Income vs expense'],
 		['age', 'Age of money'],
-		['net-worth', 'Net worth'],
-		['ahead', 'Look ahead'],
-		['subscriptions', 'Subscriptions']
+		['net-worth', 'Net worth']
 	] as const;
 	/** Keep the chosen period when moving between tabs that use one. */
 	const carry = $derived.by(() => {
@@ -41,9 +37,7 @@
 	{#each TABS as [slug, label] (slug)}
 		{@const here = page.url.pathname === `/insights/${slug}`}
 		<a
-			href="/insights/{slug}{['pace', 'age', 'net-worth', 'ahead', 'subscriptions'].includes(slug)
-				? ''
-				: carry}"
+			href="/insights/{slug}{['pace', 'age', 'net-worth'].includes(slug) ? '' : carry}"
 			aria-current={here ? 'page' : undefined}>{label}</a
 		>
 	{/each}

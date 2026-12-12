@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { formatMoney } from '#lib/money.ts';
 	import { monthLabel, shortDate } from '#lib/format.ts';
-	import TxnList from '../TxnList.svelte';
+	import TxnList from '../insights/TxnList.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -16,7 +16,7 @@
 		if (!data.month) return;
 		const body = new FormData();
 		body.set('month', data.month);
-		void fetch('/insights/review?/seen', {
+		void fetch('/review?/seen', {
 			method: 'POST',
 			body,
 			headers: { 'x-sveltekit-action': 'true' }
@@ -39,7 +39,9 @@
 	const biggestGroup = $derived(r?.groups[0]?.amount ?? 0);
 </script>
 
-<svelte:head><title>Review · Insights · Tanuki</title></svelte:head>
+<svelte:head><title>Review · Tanuki</title></svelte:head>
+
+<h1>Review</h1>
 
 {#if !data.month || !r}
 	<div class="card">
@@ -174,7 +176,7 @@
 			<ul class="lines">
 				{#each r.tags as t (t.id)}
 					<li>
-						<a href="/insights/tags?show={t.id}">#{t.name}</a>
+						<a href="/tags?show={t.id}">#{t.name}</a>
 						<span class="muted"
 							>{t.count} transaction{t.count === 1 ? '' : 's'}{#if t.in}
 								· in {formatMoney(t.in)}{/if}{#if t.out}

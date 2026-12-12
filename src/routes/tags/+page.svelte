@@ -3,7 +3,7 @@
 	import { formatMoney } from '#lib/money.ts';
 	import { shortDate } from '#lib/format.ts';
 	import { keepPage, type FormState } from '#lib/forms.ts';
-	import TxnList from '../TxnList.svelte';
+	import TxnList from '../insights/TxnList.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -39,7 +39,9 @@
 	};
 </script>
 
-<svelte:head><title>Tags · Insights · Tanuki</title></svelte:head>
+<svelte:head><title>Tags · Tanuki</title></svelte:head>
+
+<h1>Tags</h1>
 
 {#if ui.problem}<p class="error" role="alert">{ui.problem}</p>{/if}
 {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
@@ -128,7 +130,7 @@
 		rows={data.picked}
 		today={data.today}
 		income
-		closeHref="/insights/tags"
+		closeHref="/tags"
 	/>
 {/if}
 

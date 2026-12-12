@@ -564,7 +564,7 @@ Picked from a list of ideas. Each is built and checked one at a time.
 - **Look ahead.** A new Insights tab: each cash account's balance for the next 90 days,
   from scheduled transactions and card payments due. Warns when any account would dip
   below **one level for all accounts** (set in Settings).
-  **Built 2026-12-06** (`forecast.ts`, `/insights/ahead`). Choices: card payments
+  **Built 2026-12-06** (`forecast.ts`, `/ahead`). Choices: card payments
   **learned from history** (paid in full on the usual day, the median of the last 3
   payments, from the account used last; your share on a split card; scheduled charges on
   the card go into its next payment; a card you schedule a payment for isn't estimated);
@@ -640,7 +640,7 @@ Budget don't. Choices:
   charges (2 for yearly); amounts within about 20% of each other (a bill that varies shows
   as "about"). Looked for over all history, so yearly ones are found.
 
-**Built 2026-12-07** (`subscriptions.ts`, `/insights/subscriptions`, migration 023). Tuned on
+**Built 2026-12-07** (`subscriptions.ts`, `/subscriptions`, migration 023). Tuned on
 real data: amounts within 35% belong together (a $19.50 → $26.00 price rise still does;
 parking and shop visits don't); two charges a year apart count as yearly only at the same
 price (not a café visited twice); a payee the bank renamed is joined to the old one; only stops due in the last 90 days get a note, older ones go straight to Stopped;
@@ -839,7 +839,7 @@ held**. Income and net worth are left out on purpose (Insights already covers th
   transactions) when there is any, which also explains any gap to the Spending tab.
 
 **Built 2026-12-08:** `src/lib/server/review.ts` (figures and the note, table `review_seen`),
-`/insights/review`, the note in the Inbox. The note clears when the review is on screen (not
+`/review`, the note in the Inbox. The note clears when the review is on screen (not
 when a link to it is only hovered) or with "Got it".
 
 ### Tags
@@ -1005,3 +1005,10 @@ Each step ends with something the owner can check in the app.
   accounts are unchanged.
 - **Memos** can be added or changed in a row's details (Inbox and account pages). They
   save when you leave the box or press Enter.
+
+## Pages under "More" (2026-12-12)
+
+Insights had too many tabs. **Review** (`/review`), **Look ahead** (`/ahead`),
+**Subscriptions** (`/subscriptions`) and **Tags** (`/tags`) are now in a **More** menu in the
+sidebar, under Insights. It remembers whether it's open, and opens on one of its pages. The
+old `/insights/...` addresses redirect.

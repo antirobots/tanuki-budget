@@ -386,7 +386,7 @@ export function actionLabel(path: string, action: string): string {
 				disconnect: 'Disconnect SimpleFIN'
 			}[action] ?? 'Bank connection'
 		);
-	if (path === '/insights/subscriptions')
+	if (path === '/subscriptions')
 		return (
 			{
 				schedule: 'Schedule a subscription',

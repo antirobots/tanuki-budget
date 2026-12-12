@@ -1,8 +1,4 @@
-import { getDb } from '#lib/server/db/client.ts';
-import { forecast } from '#lib/server/forecast.ts';
-import type { PageServerLoad } from './$types';
+import { redirect } from '@sveltejs/kit';
 
-export const load: PageServerLoad = async ({ parent }) => {
-	const { today } = await parent();
-	return { forecast: forecast(getDb(), today) };
-};
+/** Look ahead moved out of Insights to the sidebar. */
+export const load = ({ url }) => redirect(308, `/ahead${url.search}`);

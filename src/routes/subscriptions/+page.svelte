@@ -91,7 +91,9 @@
 	};
 </script>
 
-<svelte:head><title>Subscriptions · Insights · Tanuki</title></svelte:head>
+<svelte:head><title>Subscriptions · Tanuki</title></svelte:head>
+
+<h1>Subscriptions</h1>
 
 <form method="POST" action="?/{pick.action}" use:enhance={keep} bind:this={menuForm} hidden>
 	<input name="key" value={pick.key} />

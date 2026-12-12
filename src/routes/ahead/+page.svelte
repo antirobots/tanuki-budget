@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { shortDate } from '#lib/format.ts';
 	import { formatMoney } from '#lib/money.ts';
-	import { niceTop } from '../axis.ts';
+	import { niceTop } from '../insights/axis.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -114,7 +114,9 @@
 	];
 </script>
 
-<svelte:head><title>Look ahead · Insights · Tanuki</title></svelte:head>
+<svelte:head><title>Look ahead · Tanuki</title></svelte:head>
+
+<h1>Look ahead</h1>
 
 {#each warnings as a (a.id)}
 	<p class="notice warn" role="status">

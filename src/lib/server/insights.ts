@@ -232,3 +232,9 @@ export function ageOfMoney(db: DB, through: string): AgePoint[] {
 	}
 	return points;
 }
+
+/** The first month with any transactions (this one if there are none): where "All time" starts. */
+export function firstMonth(db: DB, today: string): Month {
+	const first = db.prepare('SELECT MIN(date) FROM transactions').pluck().get() as string | null;
+	return (first ?? today).slice(0, 7);
+}

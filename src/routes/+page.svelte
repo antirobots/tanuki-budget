@@ -65,7 +65,7 @@
 		<ul>
 			{#each data.subscriptionNotes as n (n.id)}<li>{n.text}</li>{/each}
 		</ul>
-		<a href="/insights/subscriptions">Subscriptions</a>
+		<a href="/subscriptions">Subscriptions</a>
 		<form method="POST" action={act('seenSubscriptions')} use:enhance={keep}>
 			{#each data.subscriptionNotes as n (n.id)}<input
 					type="hidden"
@@ -79,7 +79,7 @@
 {#if data.reviewNote}
 	<div class="bank-note subs">
 		<span>{data.reviewNote.text}.</span>
-		<a href="/insights/review?month={data.reviewNote.month}">Open the review</a>
+		<a href="/review?month={data.reviewNote.month}">Open the review</a>
 		<form method="POST" action={act('seenReview')} use:enhance={keep}>
 			<input type="hidden" name="month" value={data.reviewNote.month} />
 			<button class="link" disabled={ui.busy}>Got it</button>

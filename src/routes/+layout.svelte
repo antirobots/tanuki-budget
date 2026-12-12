@@ -47,6 +47,27 @@
 		items.reduce((s, a) => s + a.balance - a.pending, 0);
 	let menuOpen = $state(false);
 
+	/** Pages kept under "More", so the sidebar stays short. */
+	const MORE = [
+		['/review', 'Review'],
+		['/ahead', 'Look ahead'],
+		['/subscriptions', 'Subscriptions'],
+		['/tags', 'Tags']
+	] as const;
+	/** Open or closed is remembered on this device; it opens by itself on one of its pages. */
+	let moreOpen = $state(false);
+	$effect(() => {
+		const path = page.url.pathname;
+		untrack(() => {
+			moreOpen =
+				MORE.some(([href]) => href === path) || localStorage.getItem('tanuki.more') === '1';
+		});
+	});
+	function toggleMore() {
+		moreOpen = !moreOpen;
+		localStorage.setItem('tanuki.more', moreOpen ? '1' : '0');
+	}
+
 	// Drag an account to move it within its section of the sidebar.
 	let dragging: { id: number; section: string } | null = $state(null);
 	let dropAt: { id: number; after: boolean } | null = $state(null);
@@ -205,12 +226,35 @@
 			</a>
 			<a
 				href="/insights"
-				class="account budget"
+				class="account"
 				aria-current={page.url.pathname.startsWith('/insights') ? 'page' : undefined}
 				onclick={() => (menuOpen = false)}
 			>
 				<span class="name">Insights</span>
 			</a>
+			<div class="budget">
+				<button
+					type="button"
+					class="account more-toggle"
+					aria-expanded={moreOpen}
+					onclick={toggleMore}
+				>
+					<span class="name">More</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+				</button>
+				{#if moreOpen}
+					{#each MORE as [href, label] (href)}
+						<a
+							{href}
+							class="account sub-page"
+							aria-current={page.url.pathname === href ? 'page' : undefined}
+							onclick={() => (menuOpen = false)}
+						>
+							<span class="name">{label}</span>
+						</a>
+					{/each}
+				{/if}
+			</div>
 			{#each sections as section (section.title)}
 				{#if section.items.length}
 					<div class="section">
@@ -666,6 +710,33 @@
 	}
 	.budget {
 		margin-bottom: 14px;
+	}
+	/* Looks like the links around it; it just opens and closes. */
+	button.more-toggle {
+		width: 100%;
+		border: none;
+		background: none;
+		font: inherit;
+		font-size: 0.92rem;
+		color: var(--text);
+		text-align: left;
+		cursor: pointer;
+	}
+	button.more-toggle:hover {
+		background: var(--surface-2);
+	}
+	.more-toggle svg {
+		width: 15px;
+		height: 15px;
+		fill: none;
+		stroke: var(--text-2);
+		stroke-width: 2;
+	}
+	.more-toggle[aria-expanded='true'] svg {
+		transform: rotate(180deg);
+	}
+	.sub-page {
+		padding-left: 22px;
 	}
 	.badge {
 		font-size: 0.75rem;
