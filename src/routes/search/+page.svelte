@@ -17,6 +17,9 @@
 		for (const r of f.rows) if (selected.includes(r.id)) for (const t of r.tags) seen.set(t.id, t);
 		return [...seen.values()].sort((x, y) => x.name.localeCompare(y.name));
 	});
+	const allTicked = $derived(f.rows.length > 0 && f.rows.every((r) => selected.includes(r.id)));
+	const someTicked = $derived(selected.length > 0 && !allTicked);
+	const tickAll = (on: boolean) => (selected = on ? f.rows.map((r) => r.id) : []);
 	// A new search starts with nothing ticked.
 	$effect(() => {
 		void data.q;
@@ -63,6 +66,19 @@
 				>{/if}
 		</p>
 		{#if f.rows.length}
+			<label class="all">
+				<input
+					type="checkbox"
+					class="pick"
+					checked={allTicked}
+					indeterminate={someTicked}
+					onchange={(e) => tickAll(e.currentTarget.checked)}
+				/>
+				<span
+					>Select all {f.rows.length}{f.count > f.rows.length ? ' shown' : ''}
+					{#if !selected.length}<span class="muted"> · or tick results to tag them</span>{/if}</span
+				>
+			</label>
 			{#if selected.length}
 				<TagBar
 					{selected}
@@ -70,8 +86,6 @@
 					onThem={tagsOnSelected}
 					onclear={() => (selected = [])}
 				/>
-			{:else}
-				<p class="muted tick-hint">Tick results to tag them.</p>
 			{/if}
 			<ul>
 				{#each f.rows as r (r.id)}
@@ -276,8 +290,16 @@
 		padding: 0 8px;
 		margin-left: 6px;
 	}
-	.tick-hint {
-		font-size: 0.85rem;
+	.all {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		margin: 0 0 6px;
+		font-size: 0.85rem;
+		cursor: pointer;
+		width: fit-content;
+	}
+	.all > span {
+		color: var(--text);
 	}
 </style>

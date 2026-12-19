@@ -4,6 +4,7 @@
 	 * Posts to the page's tagMany / untagMany actions (tagActions).
 	 */
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { act } from '#lib/forms.ts';
 	import type { Tag } from '#lib/server/tags.ts';
 
 	interface Props {
@@ -55,7 +56,7 @@
 		<datalist id="tagbar-tags">
 			{#each allTags as t (t.id)}<option value={t.name}></option>{/each}
 		</datalist>
-		<button class="primary" formaction="?/tagMany" disabled={busy || !name.trim()}
+		<button class="primary" formaction={act('tagMany')} disabled={busy || !name.trim()}
 			>Tag {n} {plural}</button
 		>
 	</span>
@@ -65,7 +66,7 @@
 				<option value="">Remove a tag…</option>
 				{#each onThem as t (t.id)}<option value={String(t.id)}>#{t.name}</option>{/each}
 			</select>
-			<button formaction="?/untagMany" disabled={busy || !removing}>Remove</button>
+			<button formaction={act('untagMany')} disabled={busy || !removing}>Remove</button>
 		</span>
 	{/if}
 	<button type="button" class="link" onclick={onclear}>Clear</button>
